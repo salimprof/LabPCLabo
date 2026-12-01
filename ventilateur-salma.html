@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhysicsLab Pro · Le ventilateur de Salma</title>
+<style>
+:root{--navy:#1e2a5a;--or:#e8582c;--ordark:#b23a14;--cream:#fdf6ec;--vert:#1a9a55;--rouge:#d6342c;--gris:#e4e7ee}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--cream);color:var(--navy);display:flex;flex-direction:column;align-items:center;user-select:none}
+header{width:100%;max-width:1040px;display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap}
+.logo{background:var(--navy);color:#fff;font-weight:800;border-radius:12px;padding:8px 14px;font-size:18px;letter-spacing:.3px}
+.logo b{color:#ffb089}
+h1{margin:0;font-size:24px;font-weight:800;flex:1;min-width:180px}
+.steps{display:flex;gap:8px;align-items:center}
+.dot{width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid var(--gris);color:#8a90a6;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;transition:.3s}
+.dot.cur{background:var(--or);border-color:var(--or);color:#fff;transform:scale(1.12)}
+.dot.ok{background:var(--vert);border-color:var(--vert);color:#fff}
+.ib{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);background:#fff;color:var(--navy);font-size:20px;font-weight:800;cursor:pointer}
+.ib:active{transform:scale(.94)}
+main{width:100%;max-width:1040px;padding:0 16px 16px;flex:1}
+.card{background:#fff;border-radius:22px;box-shadow:0 6px 22px rgba(30,42,90,.14);overflow:hidden;position:relative}
+.band{background:#fbe9e3;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.pill{background:var(--or);color:#fff;font-weight:800;border-radius:30px;padding:6px 16px;font-size:16px;white-space:nowrap}
+.band .t{font-size:24px;font-weight:800;color:var(--ordark)}
+svg{display:block;width:100%;height:auto;max-height:56vh;touch-action:none}
+#panel{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:6px 14px 4px;min-height:62px}
+.btn{font:inherit;font-weight:800;font-size:22px;border:none;border-radius:16px;padding:12px 24px;background:var(--navy);color:#fff;cursor:pointer;box-shadow:0 4px 0 #0f1738;transition:.15s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0f1738}
+.btn.ok{background:var(--vert);box-shadow:0 4px 0 #0e6b3a;cursor:default}
+.btn.go{background:var(--or);box-shadow:0 4px 0 var(--ordark)}
+.btn:disabled{opacity:.55}
+#msg{text-align:center;font-size:23px;font-weight:700;min-height:44px;padding:6px 16px 14px;color:var(--navy)}
+#msg.bad{color:var(--rouge)}#msg.good{color:var(--vert)}
+.shake{animation:sh .4s}
+@keyframes sh{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.pulse{animation:pu 1s infinite}
+@keyframes pu{0%,100%{opacity:.35}50%{opacity:1}}
+.hot{cursor:pointer}
+.hot:hover .hl{opacity:.5}
+.hl{fill:#ffd23f;opacity:0;transition:.2s}
+.sel .hl{opacity:.9}
+#credit{position:fixed;right:16px;top:66px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:18px;display:none;z-index:9}
+#win{position:absolute;inset:0;background:rgba(255,255,255,.98);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;z-index:5}
+#win h2{font-size:44px;margin:0;color:var(--vert)}
+#win p{font-size:24px;font-weight:700;margin:0 20px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.drag{cursor:grab}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Physics<b>Lab</b> Pro</div>
+  <h1>Le ventilateur de Salma</h1>
+  <div class="steps" id="steps"></div>
+  <button class="ib" id="mute" title="Son" aria-label="Son">🔊</button>
+  <button class="ib" id="info" title="Crédit" aria-label="Crédit">i</button>
+</header>
+<div id="credit">Laboratoire programmé par Salimprof</div>
+<main>
+  <div class="card" id="card">
+    <div class="band"><span class="pill">TÂCHE 2</span><span class="t" id="title"></span></div>
+    <svg id="svg" viewBox="0 0 900 520"><g id="scene"></g></svg>
+    <div id="panel"></div>
+    <div id="msg"></div>
+    <div id="win"><h2>🎉 Bravo !</h2><p>Tu as représenté le schéma normalisé du circuit du ventilateur de Salma.</p><button class="btn go" id="again">↻ Recommencer</button></div>
+    <canvas id="cv"></canvas>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+var $=function(i){return document.getElementById(i)};
+var scene=$("scene"),panel=$("panel"),msg=$("msg"),svg=$("svg");
+var TITRES=["1 · Je nomme les dipôles.","2 · Je trace le rectangle des fils (4 places).","3 · Je place les symboles dans l'ordre.","4 · Je vérifie le + de la pile et l'interrupteur ouvert."];
+var step=0,done=[false,false,false,false];
+
+/* ---------- sons ---------- */
+var AC=null,muted=false;
+function ctx(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,d,t,w,v){var a=ctx();if(!a||muted)return;var o=a.createOscillator(),g=a.createGain();o.type=t||"sine";o.frequency.value=f;var s=a.currentTime+(w||0);g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v||0.18,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+0.05)}
+var snd={
+ ok:function(){tone(660,.14,"sine");tone(880,.2,"sine",.12)},
+ bad:function(){tone(200,.25,"triangle",0,.2)},
+ click:function(){tone(520,.07,"square",0,.08)},
+ win:function(){[523,659,784,1047,784,1047].forEach(function(f,i){tone(f,.22,"triangle",i*.13,.2)})}
+};
+$("mute").onclick=function(){muted=!muted;this.textContent=muted?"🔇":"🔊";if(!muted)snd.click()};
+$("info").onclick=function(){var c=$("credit");c.style.display=c.style.display==="block"?"none":"block"};
+
+/* ---------- utilitaires ---------- */
+function el(tag,attrs,parent){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function say(t,cls){msg.textContent=t;msg.className=cls||""}
+function shake(n){n.classList.remove("shake");void n.getBoundingClientRect();n.classList.add("shake")}
+function btn(label,cls,fn){var b=document.createElement("button");b.className="btn "+(cls||"");b.textContent=label;b.onclick=fn;panel.appendChild(b);return b}
+function renderSteps(){var s=$("steps");s.innerHTML="";for(var i=0;i<4;i++){var d=document.createElement("div");d.className="dot"+(done[i]?" ok":(i===step?" cur":""));d.textContent=done[i]?"✓":(i+1);s.appendChild(d)}}
+function nextBtn(){panel.innerHTML="";btn(step<3?"Étape suivante ▶":"Terminer ✓","go",function(){snd.click();if(step<3){go(step+1)}else{win()}})}
+function toSvg(ev){var p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+
+/* ---------- symboles normalisés ---------- */
+var INK="#1e2a5a";
+function sym(type,rot,parent){
+  var g=el("g",{},parent);
+  var inner=el("g",{transform:"rotate("+rot+")"},g);
+  el("rect",{x:-48,y:-34,width:96,height:68,fill:"#fff"},inner);
+  var S={stroke:INK,"stroke-width":5,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"};
+  var tx=el("g",{transform:"rotate("+(-rot)+")"},g); /* textes toujours droits */
+  function L(x1,y1,x2,y2,w){var a=Object.assign({},S);if(w)a["stroke-width"]=w;a.x1=x1;a.y1=y1;a.x2=x2;a.y2=y2;el("line",a,inner)}
+  function T(x,y,t,sz,col){var e=el("text",{x:x,y:y,"text-anchor":"middle","font-size":sz||22,"font-weight":800,fill:col||INK},tx);e.textContent=t}
+  var P=function(a,b){var c=rotp(a,b,rot);return c};
+  if(type==="pile"){
+    L(-60,0,-10,0);L(10,0,60,0);L(-10,-30,-10,30,5);L(10,-16,10,16,10);
+    T(P(-26,-40)[0],P(-26,-40)[1]+8,"+",32,"#d6342c");T(P(28,-40)[0],P(28,-40)[1]+8,"−",32);
+    T(P(0,52)[0],P(0,52)[1]+6,"4,5 V",20);
+  }
+  if(type==="inter"){
+    L(-60,0,-26,0);L(26,0,60,0);el("circle",{cx:-26,cy:0,r:5,fill:INK},inner);el("circle",{cx:26,cy:0,r:5,fill:INK},inner);L(-26,0,20,-30);
+  }
+  if(type==="moteur"){
+    L(-60,0,-30,0);L(30,0,60,0);el("circle",{cx:0,cy:0,r:30,stroke:INK,"stroke-width":5,fill:"#fff"},inner);T(0,10,"M",30);
+  }
+  if(type==="del"){
+    L(-60,0,-20,0);L(18,0,60,0);
+    el("path",Object.assign({d:"M-20,-26 L-20,26 L16,0 Z",fill:"#fff"},S),inner);L(16,-28,16,28);
+    L(-2,-34,12,-52);L(12,-52,6,-50);L(12,-52,11,-46);L(12,-34,26,-52);L(26,-52,20,-50);L(26,-52,25,-46);
+  }
+  return g;
+}
+function rotp(x,y,deg){var r=deg*Math.PI/180;return [x*Math.cos(r)-y*Math.sin(r),x*Math.sin(r)+y*Math.cos(r)]}
+var NOMS={pile:"la pile",del:"la DEL",moteur:"le moteur",inter:"l'interrupteur"};
+
+/* ---------- géométrie du rectangle ---------- */
+var C=[[250,90],[650,90],[650,350],[250,350]]; /* HG HD BD BG */
+var SLOTS=[{id:"del",x:250,y:220,rot:-90,txt:"DEL"},{id:"moteur",x:450,y:90,rot:0},{id:"inter",x:650,y:220,rot:90},{id:"pile",x:450,y:350,rot:0}];
+
+/* ---------- étape 1 : nommer ---------- */
+var named={},selComp=null;
+function realCircuit(parent){
+  el("rect",{x:110,y:30,width:680,height:350,rx:46,fill:"#0b0b0f"},parent);
+  var W={fill:"none","stroke-width":6,"stroke-linecap":"round"};
+  el("path",Object.assign({d:"M200,320 L200,170 Q200,150 225,150",stroke:"#e5322b"},W),parent);
+  el("path",Object.assign({d:"M300,150 L400,150 M500,150 L580,150 M700,150 Q735,150 735,185 L735,320 L560,320",stroke:"#9aa0a8"},W),parent);
+  el("path",Object.assign({d:"M345,320 L200,320",stroke:"#e5322b"},W),parent);
+  /* DEL */
+  var d=el("g",{},parent);
+  el("rect",{x:225,y:120,width:80,height:90,fill:"transparent"},d);
+  el("ellipse",{cx:265,cy:190,rx:34,ry:11,fill:"#efe6d2"},d);
+  el("rect",{x:242,y:176,width:46,height:14,rx:4,fill:"#d9cfb8"},d);
+  el("path",{d:"M248,172 L248,138 Q265,112 282,138 L282,172 Z",fill:"#ff2a22"},d);
+  el("ellipse",{cx:262,cy:140,rx:6,ry:14,fill:"#ff9d96",opacity:.8},d);
+  /* moteur */
+  var m=el("g",{},parent);
+  el("rect",{x:395,y:130,width:100,height:62,rx:10,fill:"#c4c8cf"},m);
+  el("rect",{x:395,y:130,width:26,height:62,rx:8,fill:"#f2c92a"},m);
+  el("rect",{x:400,y:192,width:90,height:16,rx:6,fill:"#e9e2cd"},m);
+  el("rect",{x:495,y:154,width:22,height:14,fill:"#8e939b"},m);
+  el("ellipse",{cx:524,cy:130,rx:9,ry:28,fill:"#fff"},m);
+  el("ellipse",{cx:524,cy:176,rx:9,ry:20,fill:"#fff"},m);
+  /* interrupteur */
+  var s=el("g",{},parent);
+  el("rect",{x:575,y:168,width:150,height:26,rx:4,fill:"#d9972b"},s);
+  el("rect",{x:575,y:190,width:150,height:6,fill:"#a8701a"},s);
+  el("rect",{x:625,y:154,width:34,height:14,fill:"#cfd3d9"},s);
+  el("line",{x1:600,y1:162,x2:655,y2:126,stroke:"#cfd3d9","stroke-width":9,"stroke-linecap":"round"},s);
+  el("circle",{cx:600,cy:162,r:7,fill:"#8e939b"},s);
+  /* pile */
+  var p=el("g",{},parent);
+  el("rect",{x:340,y:290,width:230,height:58,rx:14,fill:"#2b2b30",stroke:"#9aa0a8","stroke-width":3},p);
+  el("rect",{x:352,y:296,width:44,height:46,rx:6,fill:"#c9ccd2"},p);
+  el("rect",{x:514,y:296,width:44,height:46,rx:6,fill:"#c9ccd2"},p);
+  var t=el("text",{x:374,y:330,"text-anchor":"middle","font-size":34,"font-weight":800,fill:"#222"},p);t.textContent="+";
+  t=el("text",{x:536,y:330,"text-anchor":"middle","font-size":34,"font-weight":800,fill:"#222"},p);t.textContent="−";
+  el("rect",{x:408,y:300,width:94,height:38,rx:6,fill:"#111"},p);
+  t=el("text",{x:455,y:327,"text-anchor":"middle","font-size":24,"font-weight":800,fill:"#fff"},p);t.textContent="4,5 V";
+}
+var HOT={del:{x:215,y:100,w:100,h:125},moteur:{x:385,y:100,w:150,h:120},inter:{x:565,y:112,w:170,h:92},pile:{x:332,y:282,w:246,h:74}};
+var LAB={del:[265,86],moteur:[455,96],inter:[650,232],pile:[455,372]};
+function step1(){
+  named={};selComp=null;scene.innerHTML="";
+  realCircuit(scene);
+  Object.keys(HOT).forEach(function(k){
+    var h=HOT[k];var g=el("g",{"class":"hot","data-k":k},scene);
+    el("rect",{x:h.x,y:h.y,width:h.w,height:h.h,rx:14,"class":"hl"},g);
+    el("rect",{x:h.x,y:h.y,width:h.w,height:h.h,rx:14,fill:"transparent",stroke:"#ffd23f","stroke-width":3,"stroke-dasharray":"8 6","class":"pulse"},g).setAttribute("data-ring",k);
+    g.addEventListener("pointerdown",function(e){e.preventDefault();pickComp(k)});
+  });
+  var t=el("text",{x:450,y:430,"text-anchor":"middle","font-size":26,"font-weight":800,fill:INK},scene);
+  t.textContent="Clique sur un dipôle, puis choisis son nom.";
+  panel.innerHTML="";
+  [["pile","Pile"],["del","DEL"],["moteur","Moteur"],["inter","Interrupteur"]].forEach(function(n){var b=btn(n[1],"",function(){pickName(n[0],b)});b.dataset.k=n[0]});
+  say("Quel est le nom de chaque dipôle ?");
+}
+function pickComp(k){
+  if(named[k])return;snd.click();selComp=k;
+  scene.querySelectorAll(".hot").forEach(function(g){g.classList.toggle("sel",g.getAttribute("data-k")===k)});
+  say("Choisis le nom de ce dipôle.");
+}
+function pickName(k,b){
+  if(b.classList.contains("ok"))return;
+  if(!selComp){snd.bad();say("D'abord, clique sur un dipôle dans le circuit.","bad");return}
+  if(selComp===k){
+    named[k]=true;snd.ok();b.classList.add("ok");b.textContent="✓ "+b.textContent;
+    var l=LAB[k],g=el("g",{},scene),w=b.textContent.length*13+34;
+    el("rect",{x:l[0]-w/2,y:l[1]-24,width:w,height:40,rx:20,fill:"#1a9a55"},g);
+    var tt=el("text",{x:l[0],y:l[1]+5,"text-anchor":"middle","font-size":24,"font-weight":800,fill:"#fff"},g);tt.textContent=b.textContent.replace("✓ ","");
+    var gg=scene.querySelector('.hot[data-k="'+k+'"]');gg.classList.remove("sel");gg.style.display="none";
+    selComp=null;
+    if(Object.keys(named).length===4){done[0]=true;renderSteps();say("Bravo ! Les 4 dipôles sont nommés.","good");nextBtn()}
+    else say("Bien joué ! Au suivant.","good");
+  }else{
+    snd.bad();shake(b);shake(scene);say("Pas tout à fait. Regarde bien ce dipôle et essaie un autre nom.","bad");
+  }
+}
+
+/* ---------- étape 2 : rectangle ---------- */
+var cn=0;var names=["en haut à gauche","en haut à droite","en bas à droite","en bas à gauche"];
+function step2(){
+  cn=0;scene.innerHTML="";panel.innerHTML="";
+  el("g",{id:"wires"},scene);
+  C.forEach(function(c,i){
+    var g=el("g",{"class":"hot","data-i":i},scene);el("circle",{cx:c[0],cy:c[1],r:36,fill:"transparent"},g);
+    el("circle",{cx:c[0],cy:c[1],r:26,fill:"#ffd23f",opacity:.35,"class":"pulse"},g);
+    el("circle",{cx:c[0],cy:c[1],r:10,fill:INK,"class":"cdot"},g);
+    var t=el("text",{x:c[0],y:c[1]+(i<2?-38:56),"text-anchor":"middle","font-size":24,"font-weight":800,fill:"#b23a14","class":"num"},g);t.textContent=(i+1);
+    g.addEventListener("pointerdown",function(e){e.preventDefault();cornerClick(i)});
+  });
+  say("Clique sur les 4 coins, dans l'ordre, en commençant en haut à gauche.");
+}
+function seg(a,b){var w=$("wires")||scene;var l=el("line",{x1:a[0],y1:a[1],x2:a[0],y2:a[1],stroke:"#1e2a5a","stroke-width":6,"stroke-linecap":"round"},w);
+  var t0=null;function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/350);l.setAttribute("x2",a[0]+(b[0]-a[0])*k);l.setAttribute("y2",a[1]+(b[1]-a[1])*k);if(k<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+function cornerClick(i){
+  if(done[1])return;
+  var g=scene.querySelector('.hot[data-i="'+i+'"]');
+  if(i<cn)return;
+  if(i!==cn){snd.bad();shake(g);say(cn===0?"Commence par le coin en haut à gauche (numéro 1).":"Pas celui-là ! Suis le numéro "+(cn+1)+", dans le sens des aiguilles d'une montre.","bad");return}
+  snd.ok();g.querySelector("circle").style.display="none";g.querySelector(".cdot").setAttribute("r",14);
+  if(cn>0)seg(C[cn-1],C[cn]);
+  cn++;
+  if(cn===4){
+    seg(C[3],C[0]);done[1]=true;renderSteps();
+    setTimeout(function(){
+      var sl=[["①",250,220],["②",450,90],["③",650,220],["④",450,350]];
+      sl.forEach(function(s,k){var r=el("rect",{x:s[1]-48,y:s[2]-30,width:96,height:60,rx:12,fill:"#fff4ec",stroke:"#e8582c","stroke-width":4,"stroke-dasharray":"9 6"},scene);
+        var t=el("text",{x:s[1],y:s[2]+11,"text-anchor":"middle","font-size":30,"font-weight":800,fill:"#e8582c"},scene);t.textContent=(k+1)})},420);
+    say("Bravo ! Le rectangle est tracé : il y a 4 places pour les 4 dipôles.","good");
+    setTimeout(nextBtn,500);
+  }else say("Bien ! Maintenant le coin numéro "+(cn+1)+" ("+names[cn]+").","good");
+}
+
+/* ---------- étape 3 : symboles ---------- */
+var placed={};
+function drawFrame(parent){
+  var p="M"+C.map(function(c){return c.join(",")}).join(" L")+" Z";
+  el("path",{d:p,fill:"none",stroke:INK,"stroke-width":6,"stroke-linejoin":"round"},parent);
+}
+function step3(){
+  placed={};scene.innerHTML="";panel.innerHTML="";
+  drawFrame(scene);
+  var sg=el("g",{id:"slots"},scene);
+  SLOTS.forEach(function(s,k){
+    var r=el("rect",{x:s.x-52,y:s.y-34,width:104,height:68,rx:12,fill:"#fff4ec",stroke:"#e8582c","stroke-width":4,"stroke-dasharray":"9 6","class":"pulse"},sg);
+    var t=el("text",{x:s.x,y:s.y+11,"text-anchor":"middle","font-size":30,"font-weight":800,fill:"#e8582c"},sg);
+    t.textContent=["①","②","③","④"].indexOf(null)>-1?"":(k===0?"1":k===1?"2":k===2?"3":"4");
+    s.r=r;s.t=t;
+  });
+  /* plateau */
+  var tray=[["pile",150],["inter",330],["moteur",510],["del",690]];
+  el("rect",{x:60,y:410,width:780,height:100,rx:18,fill:"#eef1f8"},scene);
+  tray.forEach(function(it,i){
+    var g=el("g",{"class":"drag","data-t":it[0],transform:"translate("+it[1]+",460)"},scene);
+    el("rect",{x:-62,y:-44,width:124,height:88,fill:"transparent"},g);
+    g.__w=el("g",{},g);sym(it[0],0,g.__w);
+    g.__ox=it[1];g.__oy=460;
+    bindDrag(g);
+  });
+  say("Glisse chaque symbole à sa place sur le rectangle.");
+}
+var drag=null;
+function bindDrag(g){
+  g.addEventListener("pointerdown",function(e){
+    if(g.__locked)return;e.preventDefault();ctx();
+    var p=toSvg(e);drag={g:g,dx:g.__ox-p.x,dy:g.__oy-p.y};
+    g.parentNode.appendChild(g);try{g.setPointerCapture(e.pointerId)}catch(x){}snd.click();
+  });
+  g.addEventListener("pointermove",function(e){
+    if(!drag||drag.g!==g)return;var p=toSvg(e);
+    g.setAttribute("transform","translate("+(p.x+drag.dx)+","+(p.y+drag.dy)+")");
+  });
+  function up(e){
+    if(!drag||drag.g!==g)return;var p=toSvg(e);var x=p.x+drag.dx,y=p.y+drag.dy;drag=null;
+    dropSym(g,x,y);
+  }
+  g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up);
+}
+function back(g){g.setAttribute("transform","translate("+g.__ox+","+g.__oy+")")}
+function dropSym(g,x,y){
+  var type=g.getAttribute("data-t"),best=null,bd=1e9;
+  SLOTS.forEach(function(s){var d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}});
+  if(bd>95){back(g);say("Dépose le symbole sur une des 4 places du rectangle.","bad");snd.bad();return}
+  if(placed[best.id]){back(g);snd.bad();say("Cette place est déjà prise.","bad");return}
+  if(best.id!==type){
+    back(g);shake(g.__w);snd.bad();
+    say("Pas à cette place. Regarde la photo du circuit : suis le fil depuis le + de la pile.","bad");return;
+  }
+  /* correct */
+  placed[type]=true;g.__locked=true;g.classList.remove("drag");
+  g.setAttribute("transform","translate("+best.x+","+best.y+")");
+  var ng=el("g",{transform:"translate("+best.x+","+best.y+")"},scene);
+  g.parentNode.removeChild(g);
+  sym(type,best.rot,ng);
+  best.r.style.display="none";best.t.style.display="none";
+  snd.ok();say("Bien placé : "+NOMS[type]+" ! ","good");
+  if(Object.keys(placed).length===4){
+    done[2]=true;renderSteps();say("Bravo ! Les 4 symboles sont à leur place, dans l'ordre.","good");
+    var tray=scene.querySelector("rect[fill='#eef1f8']");if(tray)tray.style.display="none";
+    setTimeout(nextBtn,400);
+  }
+}
+
+/* ---------- étape 4 : vérifier ---------- */
+var q=0;
+function step4(){
+  q=0;scene.innerHTML="";panel.innerHTML="";
+  drawFrame(scene);
+  SLOTS.forEach(function(s){var g=el("g",{transform:"translate("+s.x+","+s.y+")"},scene);sym(s.id,s.rot,g)});
+  /* points chauds sur la pile : + (trait long x=440) et − (trait court x=460) */
+  var hp=el("g",{"class":"hot","data-b":"plus"},scene);
+  el("rect",{x:406,y:314,width:43,height:72,rx:14,"class":"hl"},hp);el("rect",{x:406,y:314,width:43,height:72,rx:14,fill:"transparent",stroke:"#ffd23f","stroke-width":3,"stroke-dasharray":"7 5","class":"pulse"},hp);
+  var hm=el("g",{"class":"hot","data-b":"moins"},scene);
+  el("rect",{x:451,y:314,width:43,height:72,rx:14,"class":"hl"},hm);el("rect",{x:451,y:314,width:43,height:72,rx:14,fill:"transparent",stroke:"#ffd23f","stroke-width":3,"stroke-dasharray":"7 5","class":"pulse"},hm);
+  hp.addEventListener("pointerdown",function(e){e.preventDefault();ctx();bornePick("plus")});
+  hm.addEventListener("pointerdown",function(e){e.preventDefault();ctx();bornePick("moins")});
+  var t=el("text",{x:450,y:470,"text-anchor":"middle","font-size":27,"font-weight":800,fill:INK,id:"q"},scene);
+  t.textContent="Vérification 1 : clique sur la borne + de la pile.";
+  say("Regarde bien ton schéma.");
+}
+function bornePick(w){
+  if(q!==0)return;
+  if(w==="plus"){
+    q=1;snd.ok();
+    var h=scene.querySelector('[data-b="plus"]');h.innerHTML="";
+    el("rect",{x:408,y:318,width:40,height:64,rx:14,fill:"none",stroke:"#1a9a55","stroke-width":6},h);
+    scene.querySelector('[data-b="moins"]').style.display="none";
+    $("q").textContent="Vérification 2 : l'interrupteur est-il ouvert ou fermé ?";
+    say("✓ Oui, le + est le grand trait.","good");
+    panel.innerHTML="";
+    var bo=btn("Ouvert","",function(){inter(true,bo)});var bf=btn("Fermé","",function(){inter(false,bf)});
+  }else{snd.bad();shake(scene.querySelector('[data-b="moins"]'));say("Presque ! Le + est le trait le plus long. Essaie l'autre borne.","bad")}
+}
+function inter(isOpen,b){
+  if(isOpen){
+    snd.ok();q=2;done[3]=true;renderSteps();
+    var ch=document.createElementNS(NS,"text");
+    b.classList.add("ok");b.textContent="✓ Ouvert";
+    panel.querySelectorAll("button").forEach(function(x){if(x!==b)x.style.display="none"});
+    $("q").textContent="✓ Pile : + repéré   ✓ Interrupteur : ouvert";
+    $("q").setAttribute("fill","#1a9a55");
+    say("Oui ! L'interrupteur est ouvert : le circuit est ouvert.","good");
+    setTimeout(nextBtn,700);
+  }else{snd.bad();shake(b);say("Regarde le trait de l'interrupteur : il est écarté. Le circuit est-il fermé ?","bad")}
+}
+
+/* ---------- navigation ---------- */
+function go(n){
+  step=n;$("title").textContent=TITRES[n];$("win").style.display="none";renderSteps();say("");
+  [step1,step2,step3,step4][n]();
+}
+function win(){
+  $("win").style.display="flex";snd.win();confetti();
+}
+$("again").onclick=function(){done=[false,false,false,false];go(0)};
+
+/* ---------- confettis ---------- */
+function confetti(){
+  var c=$("cv"),r=c.getBoundingClientRect();c.width=r.width;c.height=r.height;var x=c.getContext("2d");
+  var P=[];for(var i=0;i<130;i++)P.push({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:6+Math.random()*8,c:["#e8582c","#1a9a55","#ffd23f","#1e2a5a","#ff7aa8"][i%5],a:Math.random()*6});
+  var t0=null;function f(ts){if(!t0)t0=ts;x.clearRect(0,0,c.width,c.height);P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.a+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(ts-t0<3500)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)}
+  requestAnimationFrame(f);
+}
+window.__lab={go:go,get step(){return step},done:function(){return done}};
+go(0);
+})();
+</script>
+<style>
+#offline-box{max-width:1040px;width:100%;padding:8px 16px 20px;text-align:center;font-family:Arial,sans-serif}
+#offline-save{border:0;border-radius:12px;background:#166534;color:#fff;font-size:16px;font-weight:700;padding:12px 16px;min-height:48px;cursor:pointer}
+#offline-status{margin:8px auto;max-width:560px;font-size:15px;color:#1e2a5a;line-height:1.4}
+</style>
+<section id="offline-box" aria-label="Utilisation hors connexion">
+<button id="offline-save" type="button">Télécharger pour utiliser sans Internet</button>
+<div id="offline-status" role="status" aria-live="polite"></div>
+</section>
+<script>
+(function(){
+const button=document.getElementById('offline-save'), status=document.getElementById('offline-status');
+function say(text){status.textContent=text}
+if(!('serviceWorker' in navigator)){button.disabled=true;say('La sauvegarde hors connexion nécessite un navigateur compatible et une page HTTPS.');return}
+button.addEventListener('click',async function(){
+button.disabled=true;say('Téléchargement en cours…');
+try{
+await navigator.serviceWorker.register('./service-worker.js',{scope:'./'});
+const registration=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),20000))]);
+if(!registration.active)throw new Error('inactive');
+const result=await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();reject(new Error('timeout'))},30000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)};registration.active.postMessage({type:'SAVE_LAB',url:location.href},[channel.port2])});
+if(!result||!result.ok)throw new Error('download');
+say('✓ Laboratoire enregistré. Teste son ouverture sans Internet dans ce même navigateur.');
+}catch(e){say('Téléchargement impossible. Vérifie ta connexion, puis réessaie.')}
+finally{button.disabled=false}
+});
+})();
+</script>
+</body>
+</html>
