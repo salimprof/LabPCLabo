@@ -1,0 +1,175 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhysicsLab Pro | Laboratoire du circuit électrique</title><style>html,body{margin:0;background:#f4effc}</style></head><body><div id="host"></div><script>
+function startLab(ROOT){
+'use strict';
+var $=function(s){return ROOT.querySelector(s)};
+var APP=ROOT.getElementById?ROOT.getElementById('app'):ROOT.querySelector('#app');
+var S={page:'home',seen:{},selPart:null,termOk:null,
+ ser:{k:false,un:{1:false,2:false},done:{},concl:null},
+ par:{k:false,un:{1:false,2:false},done:{},concl:null},
+ rep:{sel:null,done:false},
+ quiz:{i:0,ans:{},score:0,done:false,sel:null},note:{s:'',p:''},showCredit:false};
+var PAGES=[['home','Accueil'],['comp','1 · Le circuit'],['ser','2 · En série'],['par','3 · En dérivation'],['rep','4 · Le schéma'],['quiz','5 · Quiz'],['carnet','Carnet']];
+function isDone(p){
+ if(p==='comp')return Object.keys(S.seen).length>=4&&S.termOk===true;
+ if(p==='ser')return !!S.ser.done.c;
+ if(p==='par')return !!S.par.done.c;
+ if(p==='rep')return S.rep.done;
+ if(p==='quiz')return S.quiz.done;
+ return false}
+function nav(){return '<div class="top"><div class="logo">Physics<b>Lab</b> Pro</div><div class="nav">'+PAGES.map(function(p){return '<button data-go="'+p[0]+'" class="'+(S.page===p[0]?'on':'')+'">'+p[1]+(isDone(p[0])?'<span class="ck">✓</span>':'')+'</button>'}).join('')+'</div></div>'}
+/* ---------- dessins ---------- */
+var BG='#f7f2fd',WIRE='#33204f',DK='#3b1f5e';
+function lamp(cx,cy,name,glow,un){
+ var body='<circle cx="'+cx+'" cy="'+cy+'" r="26" fill="'+(glow>0?'#fff3b0':'#fff')+'" stroke="'+DK+'" stroke-width="4"/><path d="M'+(cx-18)+' '+(cy-18)+'L'+(cx+18)+' '+(cy+18)+'M'+(cx+18)+' '+(cy-18)+'L'+(cx-18)+' '+(cy+18)+'" stroke="'+DK+'" stroke-width="4"/>';
+ var g='<circle cx="'+cx+'" cy="'+cy+'" r="42" fill="#ffd23f" opacity="'+glow+'"/>';
+ if(un){g+='<g transform="translate(0 -14)">'+body+'</g><circle cx="'+cx+'" cy="'+(cy-14)+'" r="30" fill="none" stroke="#f43f5e" stroke-width="3" stroke-dasharray="5 4"/><text x="'+cx+'" y="'+(cy+34)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#be123c">dévissée</text>'}
+ else g+=body;
+ g+='<text x="'+cx+'" y="'+(cy-48)+'" text-anchor="middle" font-size="18" font-weight="800" fill="'+DK+'">'+name+'</text>';return g}
+function swH(x1,x2,y,closed){
+ return '<rect x="'+(x1)+'" y="'+(y-12)+'" width="'+(x2-x1)+'" height="24" fill="'+BG+'"/><circle cx="'+x1+'" cy="'+y+'" r="6" fill="'+DK+'"/><circle cx="'+x2+'" cy="'+y+'" r="6" fill="'+DK+'"/><line x1="'+x1+'" y1="'+y+'" x2="'+(closed?x2:x2-10)+'" y2="'+(closed?y:y-34)+'" stroke="'+DK+'" stroke-width="5" stroke-linecap="round"/><text x="'+((x1+x2)/2)+'" y="'+(y+34)+'" text-anchor="middle" font-size="18" font-weight="800" fill="'+DK+'">K ('+(closed?'fermé':'ouvert')+')</text>'}
+function pile(x,y1,y2){
+ return '<rect x="'+(x-30)+'" y="'+(y1-8)+'" width="60" height="'+(y2-y1+16)+'" fill="'+BG+'"/><line x1="'+(x-28)+'" y1="'+y1+'" x2="'+(x+28)+'" y2="'+y1+'" stroke="#c0392b" stroke-width="6"/><line x1="'+(x-14)+' " y1="'+y2+'" x2="'+(x+14)+'" y2="'+y2+'" stroke="'+DK+'" stroke-width="6"/><text x="'+(x+36)+'" y="'+(y1+6)+'" font-size="20" font-weight="800" fill="#c0392b">+</text><text x="'+(x+36)+'" y="'+(y2+8)+'" font-size="22" font-weight="800" fill="'+DK+'">−</text><text x="'+(x+12)+'" y="'+(y2+34)+'" text-anchor="start" font-size="17" font-weight="800" fill="'+DK+'">Pile 4,5 V</text>'}
+/* symboles normalisés */
+function symPile(cx,cy){return '<line x1="'+(cx-26)+'" y1="'+(cy-14)+'" x2="'+(cx+26)+'" y2="'+(cy-14)+'" stroke="'+DK+'" stroke-width="6"/><line x1="'+(cx-13)+'" y1="'+(cy+10)+'" x2="'+(cx+13)+'" y2="'+(cy+10)+'" stroke="'+DK+'" stroke-width="10"/><line x1="'+cx+'" y1="'+(cy-14)+'" x2="'+cx+'" y2="'+(cy-30)+'" stroke="'+DK+'" stroke-width="3"/><line x1="'+cx+'" y1="'+(cy+14)+'" x2="'+cx+'" y2="'+(cy+30)+'" stroke="'+DK+'" stroke-width="3"/>'}
+function symLampe(cx,cy,r){r=r||24;return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#fff" stroke="'+DK+'" stroke-width="4"/><path d="M'+(cx-r*0.72)+' '+(cy-r*0.72)+'L'+(cx+r*0.72)+' '+(cy+r*0.72)+'M'+(cx+r*0.72)+' '+(cy-r*0.72)+'L'+(cx-r*0.72)+' '+(cy+r*0.72)+'" stroke="'+DK+'" stroke-width="4"/>'}
+function symInter(cx,cy,closed){return '<circle cx="'+(cx-30)+'" cy="'+cy+'" r="4" fill="'+DK+'"/><circle cx="'+(cx+30)+'" cy="'+cy+'" r="4" fill="'+DK+'"/><line x1="'+(cx-30)+'" y1="'+cy+'" x2="'+(closed?cx+30:cx+16)+'" y2="'+(closed?cy:cy-22)+'" stroke="'+DK+'" stroke-width="4" stroke-linecap="round"/>'}
+function symFil(cx,cy){return '<line x1="'+(cx-34)+'" y1="'+cy+'" x2="'+(cx+34)+'" y2="'+cy+'" stroke="'+DK+'" stroke-width="5"/>'}
+/* ---------- circuits ---------- */
+function compSVG(sel,k){
+ function hot(key,el){var st=sel===key&&key!=='fils'?'#f43f5e':'transparent';return '<g data-part="'+key+'" style="cursor:pointer" stroke="'+st+'" stroke-width="7">'+el+'</g>'}
+ var on=k,h='<svg viewBox="0 0 640 340" role="img" aria-label="Circuit électrique simple"><rect width="640" height="340" rx="14" fill="'+BG+'"/>';
+ h+='<path d="M60 175V90H580V260H60V185" fill="none" stroke="'+WIRE+'" stroke-width="5"/>';
+ h+=hot('gen',pile(60,165,185));
+ h+=hot('inter',swH(140,230,90,on));
+ h+=hot('lampe',lamp(430,90,'L',on?0.7:0,false));
+ h+=hot('fils','<rect x="96" y="238" width="484" height="44" fill="#000" opacity="0.01"/><text x="340" y="300" text-anchor="middle" font-size="17" font-weight="800" fill="'+DK+'">fils de connexion</text>');
+ h+='</svg>';return h}
+function serSVG(){
+ var s=S.ser,off=s.un[1]||s.un[2],on=s.k&&!off,glow=on?0.22:0;
+ var h='<svg viewBox="0 0 640 340" role="img" aria-label="Circuit en série"><rect width="640" height="340" rx="14" fill="'+BG+'"/>';
+ h+='<path d="M60 175V70H580V280H60V185" fill="none" stroke="'+WIRE+'" stroke-width="5"/>';
+ h+=pile(60,165,185)+swH(110,190,70,s.k);
+ h+=lamp(430,70,'L1',s.un[1]?0:glow,s.un[1]);
+ h+=lamp(400,280,'L2',s.un[2]?0:glow,s.un[2]);
+ if(s.k&&!off)h+='<text x="320" y="330" text-anchor="middle" font-size="17" font-weight="800" fill="#a16207">Les deux lampes brillent faiblement.</text>';
+ if(off&&s.k)h+='<text x="320" y="330" text-anchor="middle" font-size="17" font-weight="800" fill="#be123c">Une lampe est dévissée : tout le circuit est éteint.</text>';
+ h+='</svg>';return h}
+function parSVG(){
+ var s=S.par,on=s.k;
+ var g1=on&&!s.un[1]?0.6:0,g2=on&&!s.un[2]?0.6:0;
+ var h='<svg viewBox="0 0 640 340" role="img" aria-label="Circuit en dérivation"><rect width="640" height="340" rx="14" fill="'+BG+'"/>';
+ h+='<path d="M60 175V70H540V280H60V185M380 70V280" fill="none" stroke="'+WIRE+'" stroke-width="5"/>';
+ h+='<circle cx="380" cy="70" r="7" fill="'+DK+'"/><circle cx="380" cy="280" r="7" fill="'+DK+'"/>';
+ h+=pile(60,165,185)+swH(110,190,70,s.k);
+ h+=lamp(380,150,'L1',g1,s.un[1]);
+ h+=lamp(540,150,'L2',g2,s.un[2]);
+ if(on)h+='<text x="320" y="330" text-anchor="middle" font-size="17" font-weight="800" fill="#a16207">Chaque lampe brille normalement, comme si elle était seule.</text>';
+ h+='</svg>';return h}
+function schemaSVG(kind){
+ var h='<svg viewBox="0 0 300 190" role="img"><rect width="300" height="190" rx="12" fill="#fff" stroke="#c9b8e3" stroke-width="3"/>';
+ h+='<path d="M40 95V45H260V145H40V105" fill="none" stroke="'+WIRE+'" stroke-width="4"/>';
+ h+='<g>'+symPile(40,95)+'</g>';
+  if(kind!=='c')h+='<g>'+symInter(120,45,true)+'</g>';
+ h+='<g>'+symLampe(220,45,16)+'</g>';
+ if(kind==='b')h+='<g>'+symLampe(150,145,16)+'</g>';
+ if(kind==='c')h+='<text x="120" y="80" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">?</text>';
+ h+='</svg>';return h}
+/* ---------- pages ---------- */
+function home(){
+ var t=[['comp','1','Le circuit simple','Découvre les 4 éléments du circuit.'],['ser','2','Circuit en série','Une seule boucle. Que se passe-t-il ?'],['par','3','Circuit en dérivation','Deux branches. Que se passe-t-il ?'],['rep','4','Le schéma','Représente un circuit avec les symboles.'],['quiz','5','Quiz','Teste ce que tu as appris.']];
+ return '<div class="card home"><h1>Le laboratoire du circuit électrique</h1><p class="lead">Découvre le circuit électrique simple, ses types et ses caractéristiques, puis apprends à le représenter. Suis les 5 étapes.</p><div class="grid">'+t.map(function(x){return '<button class="tile'+(isDone(x[0])?' done':'')+'" data-go="'+x[0]+'"><span class="n">'+(isDone(x[0])?'✓':x[1])+'</span><span class="t">'+x[2]+'</span><span class="d">'+x[3]+'</span></button>'}).join('')+'</div><div class="ctl"><button class="btn sec" data-go="carnet">Ouvrir mon carnet</button></div></div>'}
+var PARTS={gen:['Le générateur (la pile)','C\u2019est lui qui fournit le courant électrique. Il a une borne + et une borne −.'],lampe:['La lampe','C\u2019est le récepteur : elle utilise le courant et brille quand le circuit est fermé.'],inter:['L\u2019interrupteur K','Il ouvre ou ferme le circuit. Fermé : le courant passe. Ouvert : le courant ne passe plus.'],fils:['Les fils de connexion','Ils relient les éléments entre eux et laissent passer le courant.']};
+function comp(){
+ var n=Object.keys(S.seen).length;
+ var h='<div class="def">Un <b>circuit électrique simple</b> comporte un <b>générateur</b>, une <b>lampe</b>, des <b>fils de connexion</b> et un <b>interrupteur</b>. Le courant ne passe que si le circuit est <b>fermé</b>.</div>';
+ h+='<div class="card center"><h2>Les éléments du circuit</h2><p>Clique sur chaque élément pour le découvrir. (<b>'+n+'/4</b>)</p>'+compSVG(S.selPart,S.termOk===true);
+ h+='<div class="parts">'+Object.keys(PARTS).map(function(k){return '<button class="part'+(S.selPart===k?' sel':'')+(S.seen[k]?' seen':'')+'" data-part="'+k+'">'+PARTS[k][0]+'</button>'}).join('')+'</div>';
+ h+='<div class="info">'+(S.selPart?'<b>'+PARTS[S.selPart][0]+' :</b> '+PARTS[S.selPart][1]:'Clique sur un élément du circuit.')+'</div></div>';
+ if(n>=4){h+='<div class="card center"><h2>Je vérifie</h2><p>Dans quel état doit être l\u2019interrupteur pour que la lampe brille ?</p><div class="choice">'+[['ouvert','Ouvert'],['fermé','Fermé']].map(function(c){var cl=S.termOk===true&&c[0]==='fermé'?' good':(S.termOk==='x'+c[0]?' wrong':'');return '<button data-term="'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(S.termOk===true?'<div class="fb ok">Bravo ! Regarde le schéma : l\u2019interrupteur est fermé et la lampe brille. Passe à l\u2019étape 2.</div><div class="ctl"><button class="btn" data-go="ser">Étape 2 : circuit en série</button></div>':(S.termOk?'<div class="fb bad">Pas tout à fait. Relis la partie « Interrupteur ».</div>':''))+'</div>'}
+ return h}
+function stepBox(cls,n,title,body){return '<div class="step '+cls+'"><h3><span class="n">'+(cls==='ok'?'✓':n)+'</span>'+title+'</h3>'+(cls==='lock'?'':body)+'</div>'}
+function swBtn(P,which){return '<div class="ctl"><button class="btn sw'+(P.k?' on':'')+'" data-sw="'+which+'">Interrupteur K : '+(P.k?'fermé (cliquer pour ouvrir)':'ouvert (cliquer pour fermer)')+'</button></div>'}
+function unBtns(P,which,names){return '<div class="ctl">'+names.map(function(n){return '<button class="btn '+(P.un[n]?'org':'sec')+'" data-un="'+which+':'+n+'">'+(P.un[n]?'Revisser':'Dévisser')+' L'+n+'</button>'}).join('')+'</div>'}
+function series(){
+ var P=S.ser,d=P.done,cur=!P.k?1:!d.u?2:3,n=Object.keys(d).length;
+ var h='<div class="def">Dans un circuit <b>en série</b>, tous les éléments sont sur <b>une seule boucle</b>. Les lampes brillent <b>moins fort</b>, et si une lampe est dévissée, <b>tout le circuit s\u2019éteint</b>.</div><div class="two"><div class="card"><h2>Circuit en série</h2>'+serSVG()+swBtn(P,'ser')+'<p class="legend">Ferme K, regarde les lampes, puis dévisse une lampe pour voir ce qui se passe.</p>'+unBtns(P,'ser',[1,2])+'</div><div>';
+ h+='<div class="card"><h2>Mes étapes</h2><div class="bar"><i style="width:'+(n*33.4)+'%"></i></div>';
+ h+=stepBox(P.k?'ok':'cur',1,'Ferme l\u2019interrupteur K.','<p>Utilise le bouton sous le schéma. Observe : les deux lampes brillent, mais <b>faiblement</b>.</p>');
+ h+=stepBox(d.u?'ok':(cur===2?'cur':'lock'),2,'Dévisse la lampe L1.','<p>Clique sur « Dévisser L1 ». Observe : <b>tout le circuit s\u2019éteint</b>, même L2.</p>'+(d.u?'<div class="fb ok">Bien vu ! La boucle est coupée : plus de courant nulle part.</div>':''));
+ h+=stepBox(d.c?'ok':(cur===3?'cur':'lock'),3,'Je conclus.','<p>Choisis la bonne phrase.</p><div class="choice">'+[['a','En série, les lampes brillent fort ; une lampe dévissée ne change rien.'],['b','En série, les lampes brillent faiblement ; si une lampe est dévissée, tout s\u2019éteint.'],['c','En série, les lampes ne brillent jamais.']].map(function(c){var cl=P.concl===c[0]?(c[0]==='b'?' good':' wrong'):'';return '<button data-cc="ser:'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(d.c?'<div class="formula">Une seule boucle : tout ou rien.</div><div class="fb ok">Bravo ! Résultat enregistré dans ton carnet.</div><div class="ctl"><button class="btn" data-go="par">Étape 3 : en dérivation</button></div>':(P.concl?'<div class="fb bad">Regarde encore : les lampes brillent peu, et tout s\u2019éteint quand tu dévisses.</div>':'')));
+ h+='<div class="ctl"><button class="btn sec" data-reset="ser">Recommencer</button></div></div></div></div>';return h}
+function parallel(){
+ var P=S.par,d=P.done,cur=!P.k?1:!d.u?2:3,n=Object.keys(d).length;
+ var h='<div class="def">Dans un circuit <b>en dérivation</b>, chaque lampe a <b>sa propre branche</b>. Les lampes brillent <b>normalement</b>, et si une lampe est dévissée, <b>l\u2019autre reste allumée</b>.</div><div class="two"><div class="card"><h2>Circuit en dérivation</h2>'+parSVG()+swBtn(P,'par')+'<p class="legend">L1 et L2 sont sur deux branches différentes. Dévisse L1 et regarde L2.</p>'+unBtns(P,'par',[1,2])+'</div><div>';
+ h+='<div class="card"><h2>Mes étapes</h2><div class="bar"><i style="width:'+(n*33.4)+'%"></i></div>';
+ h+=stepBox(P.k?'ok':'cur',1,'Ferme l\u2019interrupteur K.','<p>Observe : les deux lampes brillent <b>normalement</b>, comme si chacune était seule.</p>');
+ h+=stepBox(d.u?'ok':(cur===2?'cur':'lock'),2,'Dévisse la lampe L1.','<p>Clique sur « Dévisser L1 ». Observe : L1 s\u2019éteint mais <b>L2 reste allumée</b>.</p>'+(d.u?'<div class="fb ok">Exact ! La branche de L2 est toujours fermée : le courant continue de passer.</div>':''));
+ h+=stepBox(d.c?'ok':(cur===3?'cur':'lock'),3,'Je conclus.','<p>Choisis la bonne phrase.</p><div class="choice">'+[['a','En dérivation, si une lampe est dévissée, tout le circuit s\u2019éteint.'],['b','En dérivation, les lampes brillent normalement ; une lampe dévissée n\u2019éteint pas l\u2019autre.'],['c','En dérivation, les lampes brillent toujours faiblement.']].map(function(c){var cl=P.concl===c[0]?(c[0]==='b'?' good':' wrong'):'';return '<button data-cc="par:'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(d.c?'<div class="formula">Deux branches : chacune est indépendante.</div><div class="fb ok">Bravo ! Résultat enregistré dans ton carnet.</div><div class="ctl"><button class="btn" data-go="rep">Étape 4 : le schéma</button></div>':(P.concl?'<div class="fb bad">Regarde encore : L2 reste allumée quand tu dévisses L1.</div>':'')));
+ h+='<div class="ctl"><button class="btn sec" data-reset="par">Recommencer</button></div></div></div></div>';return h}
+function repre(){
+ var h='<div class="def">Pour représenter un circuit, on ne dessine pas les objets réels : on utilise des <b>symboles normalisés</b>, les mêmes pour tout le monde.</div>';
+ h+='<div class="card center"><h2>Les symboles normalisés</h2><div class="syms">'
+  +'<div class="sym"><svg viewBox="0 0 120 60">'+symPile(60,30)+'</svg><b>Le générateur</b><span>un grand trait (+) et un petit trait (−)</span></div>'
+  +'<div class="sym"><svg viewBox="0 0 120 60">'+symLampe(60,30,20)+'</svg><b>La lampe</b><span>un cercle avec une croix</span></div>'
+  +'<div class="sym"><svg viewBox="0 0 120 60">'+symInter(60,34,false)+'</svg><b>L\u2019interrupteur</b><span>ouvert ou fermé</span></div>'
+  +'<div class="sym"><svg viewBox="0 0 120 60">'+symFil(60,30)+'</svg><b>Le fil</b><span>une simple ligne droite</span></div>'
+  +'</div></div>';
+ h+='<div class="card center"><h2>Je représente un circuit</h2><p>Voici le vrai circuit : une pile, un interrupteur fermé et une lampe. Quel schéma le représente ?</p><div style="max-width:480px;margin:0 auto">'+compSVG(null,true)+'</div>';
+ h+='<div class="choice sch">'+[['a','Schéma A'],['b','Schéma B'],['c','Schéma C']].map(function(x){var cl=S.rep.sel===x[0]?(x[0]==='a'?' good':' wrong'):'';return '<div><button data-sch="'+x[0]+'" class="'+cl.trim()+'">'+x[1]+'</button>'+schemaSVG(x[0])+'</div>'}).join('')+'</div>';
+ if(S.rep.done)h+='<div class="fb ok">Bravo ! Le schéma A utilise les bons symboles : pile, interrupteur fermé, une lampe. Résultat enregistré dans ton carnet.</div><div class="ctl"><button class="btn" data-go="quiz">Étape 5 : quiz</button></div>';
+ else if(S.rep.sel)h+='<div class="fb bad">Pas celui-là. Compte les éléments du vrai circuit : une pile, un interrupteur fermé, une seule lampe.</div>';
+ h+='</div>';return h}
+var Q=[
+ ['Quel élément fournit le courant dans un circuit ?',['La lampe','Le générateur (la pile)','Le fil de connexion'],1,'Le générateur fournit le courant électrique.'],
+ ['Pour que la lampe brille, le circuit doit être :',['ouvert','fermé','sans interrupteur'],1,'Le courant ne passe que dans un circuit fermé.'],
+ ['Quel est le rôle de l\u2019interrupteur ?',['Ouvrir ou fermer le circuit','Fournir le courant','Faire briller la lampe'],0,'L\u2019interrupteur ouvre ou ferme le circuit.'],
+ ['Dans un circuit en série, si on dévisse une lampe :',['l\u2019autre lampe reste allumée','tout le circuit s\u2019éteint','les lampes brillent plus fort'],1,'En série, une seule boucle : si elle est coupée, plus de courant nulle part.'],
+ ['Dans un circuit en dérivation, si on dévisse une lampe :',['l\u2019autre lampe reste allumée','tout s\u2019éteint','les deux lampes s\u2019éteignent'],0,'Chaque lampe a sa branche : l\u2019autre branche reste fermée.'],
+ ['Deux lampes identiques branchées en série brillent :',['normalement','moins fort qu\u2019une lampe seule','plus fort qu\u2019une lampe seule'],1,'En série, les lampes se partagent la tension : elles brillent moins fort.'],
+ ['Quel est le symbole de la lampe ?',['S1','S2','S3'],0,'La lampe est un cercle avec une croix.']];
+function qcls(i,x){var q=S.quiz;if(q.sel===null)return '';if(i===x[2])return 'good';return q.sel===i?'wrong':''}
+function quiz(){
+ var q=S.quiz,h='<div class="card center"><h2>Quiz du circuit électrique</h2>';
+ if(q.done){var pct=q.score/Q.length;h+='<div class="score">'+q.score+' / '+Q.length+'</div><div class="fb '+(pct>=0.7?'ok':'info')+'">'+(pct>=0.7?'Bravo ! Tu as bien compris.':'Courage ! Refais les étapes, puis recommence.')+'</div><div class="ctl"><button class="btn" data-qreset="1">Refaire le quiz</button><button class="btn sec" data-go="carnet">Voir mon carnet</button></div></div>';return h}
+ var x=Q[q.i];
+ h+='<div class="bar"><i style="width:'+(q.i/Q.length*100)+'%"></i></div><p><b>Question '+(q.i+1)+' sur '+Q.length+'</b></p><h3>'+x[0]+'</h3><div class="choice">';
+ if(q.i===6){var sv=[symLampe(30,30,22),symPile(30,30),symInter(30,34,false)];
+  h+=sv.map(function(s,i){return '<button data-q="'+i+'" class="'+qcls(i,x)+'"><svg viewBox="0 0 60 60" style="width:56px">'+s+'</svg></button>'}).join('')}
+ else h+=x[1].map(function(o,i){return '<button data-q="'+i+'" class="'+qcls(i,x)+'">'+o+'</button>'}).join('');
+ h+='</div>';
+ if(q.sel!==null){h+='<div class="fb '+(q.sel===x[2]?'ok':'bad')+'">'+(q.sel===x[2]?'Correct ! ':'Faux. ')+x[3]+'</div><div class="ctl"><button class="btn" data-qnext="1">'+(q.i===Q.length-1?'Voir mon score':'Question suivante')+'</button></div>'}
+ return h+'</div>'}
+function carnet(){
+ var s=S.ser,p=S.par;
+ var h='<div class="card"><h2>Mon carnet</h2><p>Tes résultats se remplissent tout seuls quand tu valides une étape.</p>';
+ h+='<h3>Circuit en série</h3><table><tr><th>K fermé</th><th>L1 dévissée</th><th>Conclusion</th></tr><tr><td>'+(s.k?'Les 2 lampes brillent faiblement':'—')+'</td><td>'+(s.done.u?'Tout le circuit s\u2019éteint':'—')+'</td><td>'+(s.done.c?'Une seule boucle : tout ou rien':'—')+'</td></tr></table>';
+ h+='<h3 style="margin-top:14px">Circuit en dérivation</h3><table><tr><th>K fermé</th><th>L1 dévissée</th><th>Conclusion</th></tr><tr><td>'+(p.k?'Les 2 lampes brillent normalement':'—')+'</td><td>'+(p.done.u?'L2 reste allumée':'—')+'</td><td>'+(p.done.c?'Deux branches indépendantes':'—')+'</td></tr></table>';
+ h+='<h3 style="margin-top:14px">Le schéma</h3><p>'+(S.rep.done?'Exercice réussi : tu sais représenter un circuit avec les symboles normalisés.':'Pas encore fait.')+'</p>';
+ h+='<h3 style="margin-top:14px">Quiz</h3><p>'+(S.quiz.done?'<b>'+S.quiz.score+' / '+Q.length+'</b>':'Pas encore fait.')+'</p>';
+ h+='<h3>Mes conclusions</h3><label>En série, j\u2019écris :</label><textarea data-note="s" placeholder="Écris ta phrase ici...">'+S.note.s+'</textarea><label>En dérivation, j\u2019écris :</label><textarea data-note="p" placeholder="Écris ta phrase ici...">'+S.note.p+'</textarea>';
+ h+='<div class="fb info" style="margin-top:12px">Phrases modèles : « En série, les lampes brillent faiblement et si une lampe est dévissée, tout s\u2019éteint. » · « En dérivation, chaque lampe brille normalement et une lampe dévissée n\u2019éteint pas l\u2019autre. »</div></div>';return h}
+function render(){
+ var body={home:home,comp:comp,ser:series,par:parallel,rep:repre,quiz:quiz,carnet:carnet}[S.page]();
+ APP.innerHTML=nav()+'<main>'+body+'</main><div class="credit"><button data-credit="1">ⓘ Crédit</button></div>'+(S.showCredit?'<div class="ov" data-credit="0"><div>Laboratoire programmé par Salimprof<br><button class="btn" data-credit="0">Fermer</button></div></div>':'')}
+APP.addEventListener('click',function(e){
+ var t=e.target.closest('[data-go],[data-part],[data-term],[data-sw],[data-un],[data-cc],[data-sch],[data-reset],[data-q],[data-qnext],[data-qreset],[data-credit]');
+ if(!t)return;var d=t.dataset;
+ if(d.go){S.page=d.go;window.scrollTo&&window.scrollTo(0,0)}
+ else if(d.part){S.selPart=d.part;S.seen[d.part]=1}
+ else if(d.term){S.termOk=d.term==='fermé'?true:'x'+d.term}
+ else if(d.sw){var P=S[d.sw];P.k=!P.k}
+ else if(d.un){var a=d.un.split(':');var U=S[a[0]];U.un[a[1]]=!U.un[a[1]];if(U.un[a[1]])U.done.u=1}
+ else if(d.cc){var c=d.cc.split(':'),PP=S[c[0]];PP.concl=c[1];if(c[1]==='b')PP.done.c=1}
+ else if(d.sch){S.rep.sel=d.sch;if(d.sch==='a')S.rep.done=true}
+ else if(d.reset){var r=d.reset;S[r]={k:false,un:{1:false,2:false},done:{},concl:null}}
+ else if(d.q!==undefined){if(S.quiz.sel===null){S.quiz.sel=+d.q;if(S.quiz.sel===Q[S.quiz.i][2])S.quiz.score++}}
+ else if(d.qnext){if(S.quiz.i===Q.length-1)S.quiz.done=true;else S.quiz.i++;S.quiz.sel=null}
+ else if(d.qreset){S.quiz={i:0,ans:{},score:0,done:false,sel:null}}
+ else if(d.credit!==undefined){S.showCredit=d.credit==='1'}
+ render()});
+APP.addEventListener('input',function(e){var t=e.target;if(t.dataset.note){S.note[t.dataset.note]=t.value}});
+render();
+window.__circTest={S:S,render:render};
+}
+(function(){var host=document.getElementById("host");var R=host.attachShadow({mode:"open"});R.innerHTML="<style>"+":host{display:block;--plum:#3b1f5e;--viol:#7c3aed;--viol2:#6d28d9;--rose:#f43f5e;--bg:#f4effc;--card:#fff;--ink:#241335;--mut:#5a4a72;--line:#c9b8e3;--ok:#15803d;--bad:#be123c;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;font-size:18px;line-height:1.4;min-height:100vh}\n*{box-sizing:border-box}\nbutton{font:inherit;cursor:pointer}\nh1,h2,h3{margin:0 0 8px;color:var(--plum)}\n.top{background:var(--plum);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:20}\n.logo{font-weight:800;font-size:1.2rem;margin-right:8px}.logo b{color:#d8b4fe}\n.nav{display:flex;gap:8px;flex-wrap:wrap}\n.nav button{background:#4c2a75;color:#fff;border:2px solid #c4b5fd55;border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}\n.nav button.on{background:#fff;color:var(--plum);border-color:#fff}\n.nav button .ck{color:#d8b4fe;margin-left:4px}.nav button.on .ck{color:var(--ok)}\nmain{max-width:1180px;margin:0 auto;padding:16px 14px 90px}\n.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}\n.home h1{font-size:2.2rem}\n.home p.lead{font-size:1.2rem;color:var(--mut);margin:0 0 14px}\n.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n.tile{background:#fff;border:3px solid var(--plum);border-radius:16px;padding:18px;text-align:left;color:var(--plum);display:flex;flex-direction:column;gap:6px}\n.tile:hover{background:#f1e8fd;border-color:var(--viol)}\n.tile .n{width:42px;height:42px;border-radius:50%;background:var(--rose);color:#fff;font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center}\n.tile .t{font-size:1.3rem;font-weight:800}.tile .d{color:var(--mut)}\n.tile.done{border-color:var(--ok)}.tile.done .n{background:var(--ok)}\n.btn{background:var(--viol);color:#fff;border:0;border-radius:12px;padding:10px 18px;font-weight:700;min-height:48px}\n.btn:hover{background:var(--viol2)}.btn.sec{background:#e6dcf5;color:var(--plum);border:2px solid var(--line)}\n.btn.org{background:var(--rose);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}\n.def{background:#fdeef2;border:3px solid var(--rose);border-radius:16px;padding:16px 20px;margin-bottom:16px;font-size:1.2rem;font-weight:600;color:var(--plum)}\n.def b{color:#9f1239}\n.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}\n@media(max-width:860px){.two{grid-template-columns:1fr}}\n.center{max-width:760px;margin:0 auto}\nsvg{width:100%;height:auto;display:block}\n.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}\n.part{background:#fff;border:3px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font-weight:700;color:var(--plum);min-height:52px}\n.part.sel{border-color:var(--rose);background:#ffe4e9}.part.seen{border-color:var(--ok)}\n.part.seen:after{content:\" \u2713\";color:var(--ok)}\n.info{background:#efe7fc;border:3px solid var(--viol);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:1.1rem;min-height:70px}\n.bar{height:16px;background:#e6dcf5;border-radius:99px;overflow:hidden;margin:6px 0 12px;border:2px solid var(--line)}\n.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}\n.step{border:3px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}\n.step.cur{border-color:var(--rose);background:#fdeef2}\n.step.ok{border-color:var(--ok);background:#e9f8ef}\n.step.lock{opacity:.55}\n.step h3{font-size:1.1rem;display:flex;gap:10px;align-items:center}\n.step h3 .n{width:34px;height:34px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}\n.step.ok h3 .n{background:var(--ok)}.step.cur h3 .n{background:var(--rose)}\ntextarea{border:3px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;width:100%;min-height:80px;background:#fff;color:var(--ink)}\ntextarea:focus{outline:none;border-color:var(--viol)}\nlabel{display:block;font-weight:700;color:var(--plum);margin:8px 0 4px}\n.fb{margin-top:8px;border-radius:10px;padding:8px 12px;font-weight:600}\n.fb.ok{background:#d8f3e3;color:var(--ok)}.fb.bad{background:#fde3e0;color:var(--bad)}.fb.info{background:#efe7fc;color:#5b21b6}\n.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}\n.sw.on{background:var(--ok)}\n.choice{display:grid;gap:8px;margin-top:8px}\n.choice button{background:#fff;border:3px solid var(--plum);border-radius:12px;padding:10px 14px;text-align:left;font-weight:600;color:var(--plum);min-height:50px}\n.choice button:hover{background:#f1e8fd}\n.choice button.good{border-color:var(--ok);background:#d8f3e3}\n.choice button.wrong{border-color:var(--bad);background:#fde3e0}\n.choice.sch{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}\n.choice.sch>div{display:flex;flex-direction:column;gap:6px}\n.formula{font-size:1.6rem;font-weight:800;color:var(--ok);text-align:center;margin-top:8px}\ntable{border-collapse:collapse;width:100%}\nth,td{border:2px solid var(--line);padding:8px 10px;text-align:center}\nth{background:var(--plum);color:#fff}\n.score{font-size:2rem;font-weight:800;color:var(--plum)}\n.syms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}\n.sym{background:#fff;border:3px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}\n.sym svg{max-width:120px}\n.sym b{color:var(--plum);font-size:1.1rem}\n.sym span{color:var(--mut);font-size:1rem}\n.credit{position:fixed;left:0;right:0;bottom:0;background:var(--plum);padding:8px;text-align:center;z-index:30}\n.credit button{background:#fff;color:var(--plum);border:0;border-radius:99px;padding:8px 18px;font-weight:700;min-height:42px}\n.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50}\n.ov div{background:#fff;border-radius:16px;padding:24px;max-width:340px;text-align:center;font-size:1.2rem;font-weight:700;color:var(--plum)}\n.ov button{margin-top:14px}\n.legend{font-size:1rem;color:var(--mut);margin-top:6px}\n"+"</style>"+"<div id=\"app\"></div>";startLab(R)})();
+</script></body></html>
