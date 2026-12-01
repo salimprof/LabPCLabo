@@ -172,4 +172,132 @@ render();
 window.__circTest={S:S,render:render};
 }
 (function(){var host=document.getElementById("host");var R=host.attachShadow({mode:"open"});R.innerHTML="<style>"+":host{display:block;--plum:#3b1f5e;--viol:#7c3aed;--viol2:#6d28d9;--rose:#f43f5e;--bg:#f4effc;--card:#fff;--ink:#241335;--mut:#5a4a72;--line:#c9b8e3;--ok:#15803d;--bad:#be123c;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;font-size:18px;line-height:1.4;min-height:100vh}\n*{box-sizing:border-box}\nbutton{font:inherit;cursor:pointer}\nh1,h2,h3{margin:0 0 8px;color:var(--plum)}\n.top{background:var(--plum);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:20}\n.logo{font-weight:800;font-size:1.2rem;margin-right:8px}.logo b{color:#d8b4fe}\n.nav{display:flex;gap:8px;flex-wrap:wrap}\n.nav button{background:#4c2a75;color:#fff;border:2px solid #c4b5fd55;border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}\n.nav button.on{background:#fff;color:var(--plum);border-color:#fff}\n.nav button .ck{color:#d8b4fe;margin-left:4px}.nav button.on .ck{color:var(--ok)}\nmain{max-width:1180px;margin:0 auto;padding:16px 14px 90px}\n.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}\n.home h1{font-size:2.2rem}\n.home p.lead{font-size:1.2rem;color:var(--mut);margin:0 0 14px}\n.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n.tile{background:#fff;border:3px solid var(--plum);border-radius:16px;padding:18px;text-align:left;color:var(--plum);display:flex;flex-direction:column;gap:6px}\n.tile:hover{background:#f1e8fd;border-color:var(--viol)}\n.tile .n{width:42px;height:42px;border-radius:50%;background:var(--rose);color:#fff;font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center}\n.tile .t{font-size:1.3rem;font-weight:800}.tile .d{color:var(--mut)}\n.tile.done{border-color:var(--ok)}.tile.done .n{background:var(--ok)}\n.btn{background:var(--viol);color:#fff;border:0;border-radius:12px;padding:10px 18px;font-weight:700;min-height:48px}\n.btn:hover{background:var(--viol2)}.btn.sec{background:#e6dcf5;color:var(--plum);border:2px solid var(--line)}\n.btn.org{background:var(--rose);color:#fff}.btn:disabled{opacity:.45;cursor:not-allowed}\n.def{background:#fdeef2;border:3px solid var(--rose);border-radius:16px;padding:16px 20px;margin-bottom:16px;font-size:1.2rem;font-weight:600;color:var(--plum)}\n.def b{color:#9f1239}\n.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}\n@media(max-width:860px){.two{grid-template-columns:1fr}}\n.center{max-width:760px;margin:0 auto}\nsvg{width:100%;height:auto;display:block}\n.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}\n.part{background:#fff;border:3px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font-weight:700;color:var(--plum);min-height:52px}\n.part.sel{border-color:var(--rose);background:#ffe4e9}.part.seen{border-color:var(--ok)}\n.part.seen:after{content:\" \u2713\";color:var(--ok)}\n.info{background:#efe7fc;border:3px solid var(--viol);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:1.1rem;min-height:70px}\n.bar{height:16px;background:#e6dcf5;border-radius:99px;overflow:hidden;margin:6px 0 12px;border:2px solid var(--line)}\n.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}\n.step{border:3px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}\n.step.cur{border-color:var(--rose);background:#fdeef2}\n.step.ok{border-color:var(--ok);background:#e9f8ef}\n.step.lock{opacity:.55}\n.step h3{font-size:1.1rem;display:flex;gap:10px;align-items:center}\n.step h3 .n{width:34px;height:34px;border-radius:50%;background:var(--plum);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}\n.step.ok h3 .n{background:var(--ok)}.step.cur h3 .n{background:var(--rose)}\ntextarea{border:3px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;width:100%;min-height:80px;background:#fff;color:var(--ink)}\ntextarea:focus{outline:none;border-color:var(--viol)}\nlabel{display:block;font-weight:700;color:var(--plum);margin:8px 0 4px}\n.fb{margin-top:8px;border-radius:10px;padding:8px 12px;font-weight:600}\n.fb.ok{background:#d8f3e3;color:var(--ok)}.fb.bad{background:#fde3e0;color:var(--bad)}.fb.info{background:#efe7fc;color:#5b21b6}\n.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}\n.sw.on{background:var(--ok)}\n.choice{display:grid;gap:8px;margin-top:8px}\n.choice button{background:#fff;border:3px solid var(--plum);border-radius:12px;padding:10px 14px;text-align:left;font-weight:600;color:var(--plum);min-height:50px}\n.choice button:hover{background:#f1e8fd}\n.choice button.good{border-color:var(--ok);background:#d8f3e3}\n.choice button.wrong{border-color:var(--bad);background:#fde3e0}\n.choice.sch{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}\n.choice.sch>div{display:flex;flex-direction:column;gap:6px}\n.formula{font-size:1.6rem;font-weight:800;color:var(--ok);text-align:center;margin-top:8px}\ntable{border-collapse:collapse;width:100%}\nth,td{border:2px solid var(--line);padding:8px 10px;text-align:center}\nth{background:var(--plum);color:#fff}\n.score{font-size:2rem;font-weight:800;color:var(--plum)}\n.syms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}\n.sym{background:#fff;border:3px solid var(--line);border-radius:12px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}\n.sym svg{max-width:120px}\n.sym b{color:var(--plum);font-size:1.1rem}\n.sym span{color:var(--mut);font-size:1rem}\n.credit{position:fixed;left:0;right:0;bottom:0;background:var(--plum);padding:8px;text-align:center;z-index:30}\n.credit button{background:#fff;color:var(--plum);border:0;border-radius:99px;padding:8px 18px;font-weight:700;min-height:42px}\n.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50}\n.ov div{background:#fff;border-radius:16px;padding:24px;max-width:340px;text-align:center;font-size:1.2rem;font-weight:700;color:var(--plum)}\n.ov button{margin-top:14px}\n.legend{font-size:1rem;color:var(--mut);margin-top:6px}\n"+"</style>"+"<div id=\"app\"></div>";startLab(R)})();
+</script><style>
+  #offline-panel {
+    position: fixed;
+    right: 12px;
+    bottom: 62px;
+    z-index: 9999;
+    max-width: min(330px, calc(100vw - 24px));
+    font-family: Arial, sans-serif;
+  }
+
+  #offline-save {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 16px;
+    border: 2px solid #ffffff;
+    border-radius: 12px;
+    background: #166534;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 3px 10px #0003;
+  }
+
+  #offline-status {
+    display: none;
+    margin-top: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    background: white;
+    color: #241335;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 3px 10px #0003;
+  }
+
+  @media (max-width: 480px) {
+    #offline-panel {
+      right: 8px;
+      bottom: 62px;
+      max-width: calc(100vw - 16px);
+    }
+  }
+</style>
+
+<div id="offline-panel">
+  <button id="offline-save" type="button">
+    ⬇ Télécharger pour utiliser sans Internet
+  </button>
+
+  <div id="offline-status" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  const button = document.getElementById("offline-save");
+  const status = document.getElementById("offline-status");
+
+  function show(message) {
+    status.textContent = message;
+    status.style.display = "block";
+  }
+
+  if (!("serviceWorker" in navigator)) {
+    button.disabled = true;
+    show("Ce navigateur ne permet pas la sauvegarde hors connexion.");
+    return;
+  }
+
+  const registrationPromise = navigator.serviceWorker.register(
+    "./service-worker.js",
+    { scope: "./" }
+  );
+
+  button.addEventListener("click", async function () {
+    if (!navigator.onLine) {
+      show("Connecte-toi à Internet pour télécharger le laboratoire.");
+      return;
+    }
+
+    button.disabled = true;
+    show("Téléchargement en cours…");
+
+    try {
+      await registrationPromise;
+
+      const registration = await navigator.serviceWorker.ready;
+      const worker = registration.active;
+
+      if (!worker) {
+        throw new Error("Service indisponible.");
+      }
+
+      const result = await new Promise((resolve, reject) => {
+        const channel = new MessageChannel();
+
+        const timeout = setTimeout(function () {
+          reject(new Error("Délai dépassé."));
+        }, 30000);
+
+        channel.port1.onmessage = function (event) {
+          clearTimeout(timeout);
+          channel.port1.close();
+          resolve(event.data);
+        };
+
+        worker.postMessage(
+          { type: "SAVE_LAB", url: window.location.href },
+          [channel.port2]
+        );
+      });
+
+      if (!result || !result.ok) {
+        throw new Error(result?.message || "Téléchargement impossible.");
+      }
+
+      show(
+        "✅ Téléchargement terminé. Tu peux tester le laboratoire sans Internet sur cet appareil."
+      );
+    } catch (error) {
+      show(
+        "Le téléchargement a échoué. Vérifie ta connexion et réessaie."
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
 </script></body></html>
