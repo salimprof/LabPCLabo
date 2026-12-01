@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhysicsLab Pro · Deux lampes avec dérivation</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;font-weight:700;background:#f1ebfa;color:#2b1d45;min-height:100vh}
+header{background:linear-gradient(90deg,#5b2d90,#8a56c4);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1;min-width:200px}
+header h1 small{display:block;font-size:13px;opacity:.85}
+.ib{width:42px;height:42px;border-radius:50%;border:none;background:#fff;color:#5b2d90;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px #0003}
+.ib:active{transform:scale(.93)}
+#stepper{display:flex;justify-content:center;gap:10px;padding:12px 8px 4px}
+.st{width:46px;height:46px;border-radius:50%;background:#fff;color:#8a56c4;border:3px solid #c9b2e6;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
+.st.on{background:#7b46b4;color:#fff;border-color:#5b2d90;transform:scale(1.12)}
+.st.ok{background:#35b36b;color:#fff;border-color:#2a8f55}
+main{max-width:900px;margin:0 auto;padding:6px 12px 24px}
+#task{background:#fff;border-radius:16px;padding:12px 16px;border-left:8px solid #7b46b4;box-shadow:0 2px 8px #0002;font-size:22px;color:#4b2480}
+#task small{display:block;font-size:17px;color:#2b1d45;margin-top:4px}
+#stage{background:#fff;border-radius:16px;margin-top:10px;box-shadow:0 2px 8px #0002;padding:6px;position:relative}
+svg{width:100%;height:auto;max-height:40vh;display:block;touch-action:manipulation}
+#palette{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap;min-height:60px}
+.pal{background:#fff;border:4px solid #c9b2e6;border-radius:14px;padding:6px 14px;font:inherit;font-size:19px;cursor:pointer;color:#4b2480;display:flex;align-items:center;gap:8px}
+.pal.sel{border-color:#7b46b4;background:#eadcff;transform:scale(1.06)}
+#msg{margin-top:10px;border-radius:14px;padding:12px 16px;font-size:20px;background:#fff7d6;border:3px solid #f2c94c;min-height:56px}
+#msg.good{background:#dff7e8;border-color:#35b36b}
+#msg.bad{background:#ffe5e5;border-color:#e07070}
+#actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+.btn{font:inherit;font-size:21px;border:none;border-radius:14px;padding:12px 22px;background:#7b46b4;color:#fff;cursor:pointer;box-shadow:0 3px 0 #4b2480}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.q{background:#fff;color:#4b2480;border:4px solid #7b46b4;box-shadow:none}
+.btn.q:hover{background:#eadcff}
+.btn.go{background:#35b36b;box-shadow:0 3px 0 #2a8f55;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#cmp{display:none;gap:14px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.cmpb{background:#fff;border-radius:14px;padding:6px 14px;text-align:center;font-size:18px;box-shadow:0 2px 6px #0002;color:#4b2480}
+.cmpb svg{width:70px;height:70px}
+#tbl{display:none;background:#fff;border-radius:16px;padding:12px;margin-top:10px;box-shadow:0 2px 8px #0002;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:19px}
+th{background:#7b46b4;color:#fff;padding:10px}
+td{border:3px solid #e0d0f4;padding:8px;text-align:center}
+td.row{background:#f5eefd;color:#4b2480;text-align:left}
+select{font:inherit;font-size:18px;padding:8px;border-radius:10px;border:3px solid #c9b2e6;background:#fff;color:#2b1d45;max-width:100%}
+select.ko{border-color:#e07070;background:#ffe5e5}
+select.ok{border-color:#35b36b;background:#dff7e8}
+.slot{animation:blink 1.1s infinite}
+@keyframes blink{50%{opacity:.45}}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.flow{animation:flow .6s linear infinite}
+#win{position:fixed;inset:0;background:#2b1d45cc;display:none;align-items:center;justify-content:center;z-index:20}
+#win div{background:#fff;border-radius:24px;padding:28px 36px;text-align:center;font-size:20px;color:#4b2480;max-width:90%}
+#win h2{font-size:52px;margin:0 0 8px;color:#35b36b}
+#modal{position:fixed;inset:0;background:#2b1d45cc;display:none;align-items:center;justify-content:center;z-index:30}
+#modal div{background:#fff;border-radius:20px;padding:24px 32px;text-align:center;font-size:20px;color:#4b2480}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:25}
+</style></head><body>
+<header>
+<h1>PhysicsLab Pro<small>TP · Deux lampes avec dérivation</small></h1>
+<button class="ib" id="bsnd" title="Son" aria-label="Son">🔊</button>
+<button class="ib" id="brst" title="Recommencer" aria-label="Recommencer">↻</button>
+<button class="ib" id="binfo" title="Crédit" aria-label="Crédit">i</button>
+</header>
+<div id="stepper"><div class="st" id="s1">1</div><div class="st" id="s2">2</div><div class="st" id="s3">3</div><div class="st" id="s4">4</div></div>
+<main>
+<div id="task"></div>
+<div id="stage"><svg id="svg" viewBox="0 0 600 360"></svg></div>
+<div id="cmp"></div>
+<div id="tbl"></div>
+<div id="palette"></div>
+<div id="msg"></div>
+<div id="actions"></div>
+</main>
+<canvas id="conf"></canvas>
+<div id="win"><div><h2>Bravo !</h2><p id="wint"></p><button class="btn" id="wrst">↻ Recommencer</button> <button class="btn q" id="wclose">Fermer</button></div></div>
+<div id="modal"><div><p>Laboratoire programmé par Salimprof</p><button class="btn" id="mclose">Fermer</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let S;
+function init(){S={step:1,pile:false,l1:false,l2:false,w1t:false,w1b:false,w2t:false,w2b:false,sc1:true,sc2:true,sel:null,s1done:false,s2q:false,s3q:false,s3seen:false,tdone:false,done:[false,false,false,false]};
+ $('tbl').style.display='none';$('cmp').style.display='none';$('stage').style.display='';$('win').style.display='none';
+ setStep(1);}
+/* sons */
+let AC,muted=false;
+function tone(f,d,t='sine',v=.15,when=0){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const s=AC.currentTime+when;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const sClick=()=>tone(520,.08,'triangle'),sOk=()=>{tone(523,.15,'sine',.15);tone(659,.15,'sine',.15,.12);tone(784,.25,'sine',.15,.24)},sBad=()=>tone(180,.3,'sawtooth',.08),sOn=()=>{tone(400,.1,'square',.06);tone(800,.15,'square',.06,.08)};
+$('bsnd').onclick=()=>{muted=!muted;$('bsnd').textContent=muted?'🔇':'🔊'};
+$('binfo').onclick=()=>$('modal').style.display='flex';$('mclose').onclick=()=>$('modal').style.display='none';
+$('brst').onclick=()=>{sClick();init()};$('wrst').onclick=()=>{$('win').style.display='none';init()};$('wclose').onclick=()=>$('win').style.display='none';
+/* dessin */
+function lampSVG(x,id,name,lit,screwed,slotTodo){
+ if(slotTodo)return `<g id="${id}" class="slot" style="cursor:pointer"><circle cx="${x}" cy="180" r="42" fill="#fff" fill-opacity=".01"/><circle cx="${x}" cy="180" r="30" fill="none" stroke="#7b46b4" stroke-width="4" stroke-dasharray="8 6"/><text x="${x}" y="186" text-anchor="middle" font-size="18" fill="#7b46b4">${name}</text></g>`;
+ const dy=screwed?0:-26,col=lit?'#ffe14d':'#fff';
+ return `<g id="${id}" style="cursor:pointer">
+ <circle cx="${x}" cy="180" r="44" fill="#fff" fill-opacity=".01"/>
+ ${lit?`<circle cx="${x}" cy="180" r="62" fill="url(#glow)"/>`:''}
+ <g transform="translate(0,${dy})" opacity="${screwed?1:.55}">
+ <circle cx="${x}" cy="180" r="28" fill="${col}" stroke="#1f2a44" stroke-width="5" ${screwed?'':'stroke-dasharray="7 5"'}/>
+ <path d="M${x-20} 160L${x+20} 200M${x+20} 160L${x-20} 200" stroke="#1f2a44" stroke-width="5" stroke-linecap="round"/></g>
+ ${screwed?'':`<text x="${x}" y="244" text-anchor="middle" font-size="15" fill="#c0392b">dévissée</text>`}
+ <text x="${x+38}" y="148" font-size="22" fill="#1f2a44">${name}</text></g>`;}
+function wire(id,x1,x2,y,on,show,tx){if(!show)return'';
+ return `<g id="${id}" style="cursor:pointer"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#1f2a44" stroke-width="5" stroke-linecap="round" ${on?'':'stroke-dasharray="10 8" class="slot" opacity=".8"'} ${on?'':'stroke="#7b46b4"'}/>
+ <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#000" stroke-opacity=".01" stroke-width="44"/></g>`;}
+function litState(){
+ const base=S.pile&&S.w1t&&S.w1b;
+ const l1=base&&S.l1&&S.sc1;
+ const l2=base&&S.l2&&S.sc2&&S.w2t&&S.w2b;
+ return{l1,l2};}
+function draw(){
+ const L=litState(),st=S.step;
+ const showL2=st>=2;
+ let h=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe14d" stop-opacity=".95"/><stop offset=".6" stop-color="#ffe14d" stop-opacity=".45"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient></defs>`;
+ // fils fixes
+ const wl='stroke="#1f2a44" stroke-width="5" stroke-linecap="round"';
+ h+=`<path d="M80 60V165M80 185V300" ${wl} fill="none"/>`;
+ if(S.l1)h+=`<path d="M300 60V150M300 210V300" ${wl} fill="none"/>`;else h+=`<path d="M300 60V138M300 222V300" stroke="#c9b2e6" stroke-width="5" fill="none"/>`;
+ if(showL2&&S.l2)h+=`<path d="M480 60V150M480 210V300" ${wl} fill="none"/>`;
+ else if(showL2)h+=`<path d="M480 60V138M480 222V300" stroke="#c9b2e6" stroke-width="5" fill="none"/>`;
+ // fils cliquables
+ h+=wire('w1t',80,300,60,S.w1t,true)+wire('w1b',80,300,300,S.w1b,true);
+ if(showL2)h+=wire('w2t',300,480,60,S.w2t,true)+wire('w2b',300,480,300,S.w2b,true);
+ if(S.w2t)h+='<circle cx="300" cy="60" r="9" fill="#1f2a44"/>';
+ if(S.w2b)h+='<circle cx="300" cy="300" r="9" fill="#1f2a44"/>';
+ // flux
+ let fp='';
+ if(S.pile&&S.w1t&&S.w1b){
+  const both=S.w2t&&S.w2b&&S.l2&&S.sc2, one=S.l1&&S.sc1;
+  if(one&&!both)fp='M80 60H300V300H80Z';
+  else if(both&&one)fp='M80 60H480V300H80ZM300 60V300';
+  else if(both&&!one)fp='M80 60H480V300H80Z';
+ }
+ if(fp)h+=`<path d="${fp}" fill="none" stroke="#ff8a1f" stroke-width="5" stroke-dasharray="6 22" stroke-linecap="round" class="flow"/>`;
+ // pile
+ if(S.pile)h+=`<g id="pile" style="cursor:pointer"><rect x="40" y="150" width="80" height="50" fill="#fff" fill-opacity=".01"/><line x1="55" y1="165" x2="105" y2="165" stroke="#1f2a44" stroke-width="4"/><line x1="67" y1="185" x2="93" y2="185" stroke="#1f2a44" stroke-width="9"/><text x="112" y="162" font-size="24" fill="#c0392b">+</text><text x="112" y="204" font-size="24" fill="#2255cc">−</text><text x="20" y="260" font-size="18" fill="#4b2480">pile</text></g>`;
+ else h+=`<g id="pile" class="slot" style="cursor:pointer"><rect x="40" y="145" width="80" height="60" rx="10" fill="#fff" fill-opacity=".01" stroke="#7b46b4" stroke-width="4" stroke-dasharray="8 6"/><text x="80" y="181" text-anchor="middle" font-size="20" fill="#7b46b4">pile</text></g>`;
+ h+=lampSVG(300,'l1','L1',L.l1,S.sc1,!S.l1);
+ if(showL2)h+=lampSVG(480,'l2','L2',L.l2,S.sc2,!S.l2);
+ $('svg').innerHTML=h;
+ // evenements
+ const on=(id,f)=>{const e=$(id);if(e){e.addEventListener('click',f)}};
+ on('pile',()=>place('pile'));on('l1',()=>{if(!S.l1)place('l1');else lampClick(1)});
+ on('l2',()=>{if(!S.l2)place('l2');else lampClick(2)});
+ ['w1t','w1b','w2t','w2b'].forEach(k=>on(k,()=>wireClick(k)));
+}
+function say(t,c){const m=$('msg');m.textContent=t;m.className=c||''}
+function palette(){
+ const p=$('palette');p.innerHTML='';
+ let items=[];
+ if(S.step===1){if(!S.pile)items.push(['pile','🔋 Pile']);if(!S.l1)items.push(['l1','💡 Lampe L1']);if(!S.l1)items.push(['l2','💡 Lampe L2']);}
+ if(S.step===2&&!S.l2)items.push(['l2','💡 Lampe L2']);
+ items.forEach(([k,t])=>{const b=document.createElement('button');b.className='pal'+(S.sel===k?' sel':'');b.textContent=t;b.onclick=()=>{sClick();S.sel=k;palette();say('Maintenant, clique sur le pointillé au bon endroit.')};p.appendChild(b)});
+}
+function place(slot){
+ if(S.step>2)return;
+ if(slot==='pile'&&S.pile)return;
+ if(!S.sel){sBad();say('Choisis d’abord une pièce en bas.','bad');return}
+ if(S.step===1&&slot==='l2'){return}
+ if(S.step===2&&slot!=='l2')return;
+ if(S.sel!==slot){sBad();const nm={pile:'la pile',l1:'la lampe L1',l2:'la lampe L2'};say('Pas ici ! À cet endroit, il faut '+nm[slot]+'.','bad');return}
+ S[slot]=true;S.sel=null;sClick();draw();palette();progress();
+}
+function wireClick(k){
+ if(S[k])return;
+ if(k[1]==='1'&&S.step!==1&&S.step!==2)return;
+ if(k[1]==='2'&&S.step!==2)return;
+ if(k[1]==='1'&&!(S.pile&&S.l1)){sBad();say('Place d’abord la pile et la lampe.','bad');return}
+ if(k[1]==='2'&&!S.l2){sBad();say('Place d’abord la lampe L2.','bad');return}
+ S[k]=true;sClick();draw();progress();
+}
+function lampClick(n){
+ if(S.step!==3)return;
+ const k='sc'+n;S[k]=!S[k];tone(S[k]?600:300,.12,'triangle');draw();
+ if(!S.sc2)S.s3seen=true;
+ const L=litState();
+ if(!S.sc2&&S.sc1)say('L2 est dévissée. Regarde L1 : que fait-elle ?');
+ else if(!S.sc1&&S.sc2)say('Ici, L1 est dévissée. Visse L1 et dévisse L2.');
+ else if(S.sc1&&S.sc2)say('Clique sur L2 pour la dévisser.');
+ else say('Les deux lampes sont dévissées. Visse L1.');
+}
+function setStep(n){
+ S.step=n;
+ for(let i=1;i<=4;i++){const e=$('s'+i);e.className='st'+(i===n?' on':'')+(S.done[i-1]?' ok':'')}
+ const T=[['Je réalise le circuit avec une seule lampe.','Place la pile et la lampe L1, puis clique sur les fils pointillés.'],
+ ['J’ajoute L2 avec dérivation et je compare l’éclat de L1.','Place L2, puis relie-la avec les deux fils pointillés.'],
+ ['Je dévisse L2 et j’observe L1.','Clique sur la lampe L2 pour la dévisser.'],
+ ['Je range les résultats dans un tableau et je conclus.','Choisis la bonne réponse dans chaque case.']][n-1];
+ $('task').innerHTML=T[0]+'<small>'+T[1]+'</small>';
+ $('actions').innerHTML='';$('cmp').style.display=(n===2&&S.s2cmp)?'flex':'none';
+ $('stage').style.display=n===4?'none':'';$('tbl').style.display=n===4?'block':'none';
+ S.sel=null;
+ if(n===1)say('Commence : choisis la pile en bas.');
+ if(n===2){say('Place la lampe L2.');S.s2cmp=false;$('cmp').style.display='none'}
+ if(n===3)say('Clique sur L2 pour la dévisser.');
+ if(n===4)buildTable();
+ draw();palette();
+ if(n===1)progress(true);
+}
+function progress(silent){
+ if(S.step===1){
+  if(S.pile&&S.l1&&S.w1t&&S.w1b){
+   if(!S.s1done){S.s1done=true;sOn();say('Le circuit est fermé : la lampe L1 brille !','good');next('Étape 2 ›',2)}
+  }else if(!silent){
+   if(!S.pile)say('Place la pile.');else if(!S.l1)say('Place la lampe L1.');else say('Ferme le circuit avec les fils pointillés.');
+  }
+ }
+ if(S.step===2){
+  if(S.l2&&!(S.w2t&&S.w2b))say('Relie L2 avec les deux fils pointillés.');
+  if(S.l2&&S.w2t&&S.w2b&&!S.s2cmp){S.s2cmp=true;sOn();showCompare();
+   ask('Que fait l’éclat de L1 quand on ajoute L2 ?',['Il augmente','Il reste le même','Il diminue'],1,
+   'Oui ! L1 brille comme avant. La dérivation ne change pas son éclat.',()=>next('Étape 3 ›',3),
+   ['Regarde bien L1 : elle brille comme avant. Compare les deux lampes en haut.','Regarde bien L1 : elle brille comme avant. Compare les deux lampes en haut.']);}
+ }
+}
+function showCompare(){
+ const lamp=`<svg viewBox="0 0 90 90"><defs><radialGradient id="g2"><stop offset="0" stop-color="#ffe14d" stop-opacity=".95"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient></defs><circle cx="45" cy="45" r="40" fill="url(#g2)"/><circle cx="45" cy="45" r="22" fill="#ffe14d" stroke="#1f2a44" stroke-width="4"/><path d="M30 30L60 60M60 30L30 60" stroke="#1f2a44" stroke-width="4" stroke-linecap="round"/></svg>`;
+ $('cmp').innerHTML=`<div class="cmpb">${lamp}<br>L1 seule</div><div class="cmpb" style="align-self:center;font-size:34px">=</div><div class="cmpb">${lamp}<br>L1 avec L2</div>`;
+ $('cmp').style.display='flex';
+}
+function next(label,n){
+ const b=document.createElement('button');b.className='btn go';b.textContent=label;
+ b.onclick=()=>{S.done[S.step-1]=true;sClick();setStep(n)};$('actions').appendChild(b);
+}
+function ask(q,opts,good,okMsg,onOk,badMsgs){
+ const a=$('actions');a.innerHTML='';say(q);
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.className='btn q';b.textContent=o;
+  b.onclick=()=>{
+   if(i===good){if(S.step===3&&!(S.sc1&&!S.sc2)){sBad();say('Dévisse d’abord L2 (et garde L1 vissée).','bad');return}
+    sOk();say(okMsg,'good');a.innerHTML='';onOk()}
+   else{if(S.step===3&&!(S.sc1&&!S.sc2)){sBad();say('Dévisse d’abord L2 (et garde L1 vissée).','bad');return}
+    sBad();say(badMsgs[i>good?1:0]||badMsgs[0],'bad')}};
+  a.appendChild(b)});
+ setTimeout(()=>a.scrollIntoView({block:'end',behavior:'smooth'}),50);
+}
+/* etape 3 */
+const _prog=progress;
+progress=function(silent){_prog(silent)};
+const _setStep=setStep;
+setStep=function(n){_setStep(n);if(n===3){ask('Que fait L1 quand on dévisse L2 ?',['Elle s’éteint','Elle reste allumée','Elle brille moins'],1,
+ 'Oui ! L1 reste allumée. Chaque branche fonctionne seule.',()=>next('Étape 4 ›',4),
+ ['Regarde bien : L1 reste allumée quand L2 est dévissée.','Regarde bien : L1 reste allumée et brille pareil.']);say('Clique sur L2 pour la dévisser.')}};
+/* etape 4 */
+const OPT=['Éclat normal','Éclat plus faible','Éteinte'];
+const ROWS=[['Une seule lampe (L1)','Éclat normal',null],['L1 et L2 en dérivation','Éclat normal','Éclat normal'],['L2 dévissée','Éclat normal','Éteinte']];
+function buildTable(){
+ let h='<table><tr><th>Situation</th><th>Lampe L1</th><th>Lampe L2</th></tr>';
+ ROWS.forEach((r,i)=>{h+=`<tr><td class="row">${r[0]}</td><td>${sel(i,1)}</td><td>${r[2]===null?'<b>—</b>':sel(i,2)}</td></tr>`});
+ h+='</table><div style="text-align:center;margin-top:12px"><button class="btn" id="vtab">Vérifier</button></div><div id="conc" style="margin-top:12px;text-align:center"></div>';
+ $('tbl').innerHTML=h;S.tdone=false;
+ $('vtab').onclick=checkTable;
+ say('Complète le tableau avec ce que tu as observé.');
+}
+function sel(i,j){return `<select id="c${i}${j}"><option value="">Choisis…</option>${OPT.map(o=>`<option>${o}</option>`).join('')}</select>`}
+function checkTable(){
+ let ok=true;
+ ROWS.forEach((r,i)=>[1,2].forEach(j=>{if(r[j]===null)return;const e=$('c'+i+j);const good=e.value===r[j];e.className=good?'ok':'ko';if(!good)ok=false}));
+ if(!ok){sBad();say('Presque ! Les cases rouges sont à revoir. Rappelle-toi ce que tu as vu sur L1.','bad');return}
+ sOk();S.tdone=true;say('Le tableau est juste !','good');$('vtab').style.display='none';
+ const c=$('conc');c.innerHTML='<div style="font-size:21px;color:#4b2480;margin-bottom:8px">Ma conclusion : je choisis la bonne phrase.</div>';
+ const opts=['Avec une dérivation, si on dévisse une lampe, l’autre s’éteint aussi.','Avec une dérivation, chaque lampe brille comme si elle était seule. Si on dévisse L2, L1 reste allumée.','Avec une dérivation, L1 brille moins quand on ajoute L2.'];
+ opts.forEach((o,i)=>{const b=document.createElement('button');b.className='btn q';b.style.margin='4px';b.style.display='block';b.style.width='100%';b.textContent=o;
+  b.onclick=()=>{if(i===1){win()}else{sBad();say(i===0?'Non. Dans la dérivation, l’autre lampe continue de briller.':'Non. L1 a gardé le même éclat. Regarde ton tableau.','bad')}};c.appendChild(b)});
+}
+function win(){
+ S.done[3]=true;setStep4done();sOk();
+ $('wint').textContent='Dans un circuit avec dérivation, chaque lampe fonctionne seule.';
+ $('win').style.display='flex';confetti();
+}
+function setStep4done(){$('s4').className='st ok'}
+/* confettis */
+function confetti(){const c=$('conf');c.width=innerWidth;c.height=innerHeight;const x=c.getContext('2d');
+ const P=Array.from({length:150},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*4,s:5+Math.random()*7,c:`hsl(${Math.random()*360},85%,60%)`,r:Math.random()*6}));
+ let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.y/30);p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++t<220)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+init();
+</script><style>
+#offline-box{max-width:1040px;width:100%;padding:8px 16px 20px;text-align:center;font-family:Arial,sans-serif}
+#offline-save{border:0;border-radius:12px;background:#166534;color:#fff;font-size:16px;font-weight:700;padding:12px 16px;min-height:48px;cursor:pointer}
+#offline-status{margin:8px auto;max-width:560px;font-size:15px;color:#1e2a5a;line-height:1.4}
+</style>
+<section id="offline-box" aria-label="Utilisation hors connexion">
+<button id="offline-save" type="button">Télécharger pour utiliser sans Internet</button>
+<div id="offline-status" role="status" aria-live="polite"></div>
+</section>
+<script>
+(function(){
+const button=document.getElementById('offline-save'), status=document.getElementById('offline-status');
+function say(text){status.textContent=text}
+if(!('serviceWorker' in navigator)){button.disabled=true;say('La sauvegarde hors connexion nécessite un navigateur compatible et une page HTTPS.');return}
+button.addEventListener('click',async function(){
+button.disabled=true;say('Téléchargement en cours…');
+try{
+await navigator.serviceWorker.register('./service-worker.js',{scope:'./'});
+const registration=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),20000))]);
+if(!registration.active)throw new Error('inactive');
+const result=await new Promise((resolve,reject)=>{const channel=new MessageChannel();const timer=setTimeout(()=>{channel.port1.close();reject(new Error('timeout'))},30000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data)};registration.active.postMessage({type:'SAVE_LAB',url:location.href},[channel.port2])});
+if(!result||!result.ok)throw new Error('download');
+say('✓ Laboratoire enregistré. Teste son ouverture sans Internet dans ce même navigateur.');
+}catch(e){say('Téléchargement impossible. Vérifie ta connexion, puis réessaie.')}
+finally{button.disabled=false}
+});
+})();
+</script>
+</body></html>
