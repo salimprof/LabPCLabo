@@ -1,0 +1,171 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PhysicsLab Pro | Laboratoire du voltmètre</title><style>html,body{margin:0;background:#eaf1f6}</style></head><body><div id="host"></div><script>
+function startLab(ROOT){
+'use strict';
+var $=function(s){return ROOT.querySelector(s)};
+var APP=ROOT.getElementById?ROOT.getElementById('app'):ROOT.querySelector('#app');
+var E=4.5,SER_R1=5,SER_R2=10;
+var SER_U1=E*SER_R1/(SER_R1+SER_R2),SER_U2=E*SER_R2/(SER_R1+SER_R2),PAR_U=E;
+var S={page:'home',seen:{},selPart:null,termOk:null,
+ ser:{k:false,V:{G:false,1:false,2:false},done:{},val:{},fb:{},concl:null},
+ par:{k:false,V:{G:false,1:false,2:false},done:{},val:{},fb:{},concl:null},
+ quiz:{i:0,ans:{},score:0,done:false,sel:null},note:{s:'',p:''},showCredit:false};
+function fmt(x){return x.toFixed(2).replace('.',',')}
+function num(s){var v=parseFloat(String(s||'').replace(',','.'));return isNaN(v)?null:v}
+function ok(v,t){return v!==null&&Math.abs(v-t)<0.011}
+var PAGES=[['home','Accueil'],['comp','1 · Le voltmètre'],['ser','2 · En série'],['par','3 · En dérivation'],['quiz','4 · Quiz'],['carnet','Carnet']];
+function isDone(p){
+ if(p==='comp')return Object.keys(S.seen).length>=5&&S.termOk===true;
+ if(p==='ser')return !!S.ser.done.c;
+ if(p==='par')return !!S.par.done.c;
+ if(p==='quiz')return S.quiz.done;
+ return false}
+function nav(){return '<div class="top"><div class="logo">Physics<b>Lab</b> Pro</div><div class="nav">'+PAGES.map(function(p){return '<button data-go="'+p[0]+'" class="'+(S.page===p[0]?'on':'')+'">'+p[1]+(isDone(p[0])?'<span class="ck">✓</span>':'')+'</button>'}).join('')+'</div></div>'}
+/* ---------- dessins ---------- */
+var BG='#f4f9fc',WIRE='#1b2f45';
+function symV(cx,cy,r){return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#fff" stroke="#0f2a43" stroke-width="4"/><text x="'+cx+'" y="'+(cy+r*0.4)+'" text-anchor="middle" font-size="'+(r*1.2)+'" font-weight="800" fill="#0f2a43">V</text>'}
+function voltmeter(cx,cy,label,on,val){
+ var g='<g><rect x="'+(cx-46)+'" y="'+(cy-26)+'" width="92" height="52" rx="10" fill="#0f2a43" stroke="#f08a24" stroke-width="3"/>';
+ g+='<rect x="'+(cx-38)+'" y="'+(cy-20)+'" width="76" height="26" rx="4" fill="#cfeedd"/><text x="'+cx+'" y="'+(cy+1)+'" text-anchor="middle" font-size="19" font-weight="800" font-family="monospace" fill="#0b3b1f">'+(on?fmt(val):'0,00')+'</text>';
+ g+='<text x="'+cx+'" y="'+(cy+21)+'" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">'+label+' (V)</text></g>';return g}
+function slot(cx,cy,label){return '<g><circle cx="'+cx+'" cy="'+cy+'" r="22" fill="'+BG+'" stroke="#f08a24" stroke-width="3" stroke-dasharray="6 4"/><text x="'+cx+'" y="'+(cy+6)+'" text-anchor="middle" font-size="16" font-weight="800" fill="#a24f00">'+label+'</text></g>'}
+function lamp(cx,cy,name,glow){
+ return '<circle cx="'+cx+'" cy="'+cy+'" r="42" fill="#ffd23f" opacity="'+glow+'"/><circle cx="'+cx+'" cy="'+cy+'" r="26" fill="'+(glow>0?'#fff3b0':'#fff')+'" stroke="#0f2a43" stroke-width="4"/><path d="M'+(cx-18)+' '+(cy-18)+'L'+(cx+18)+' '+(cy+18)+'M'+(cx+18)+' '+(cy-18)+'L'+(cx-18)+' '+(cy+18)+'" stroke="#0f2a43" stroke-width="4"/><text x="'+cx+'" y="'+(cy-48)+'" text-anchor="middle" font-size="18" font-weight="800" fill="#0f2a43">'+name+'</text>'}
+function swH(x1,x2,y,closed){
+ return '<rect x="'+(x1)+'" y="'+(y-12)+'" width="'+(x2-x1)+'" height="24" fill="'+BG+'"/><circle cx="'+x1+'" cy="'+y+'" r="6" fill="#0f2a43"/><circle cx="'+x2+'" cy="'+y+'" r="6" fill="#0f2a43"/><line x1="'+x1+'" y1="'+y+'" x2="'+(closed?x2:x2-10)+'" y2="'+(closed?y:y-34)+'" stroke="#0f2a43" stroke-width="5" stroke-linecap="round"/><text x="'+((x1+x2)/2)+'" y="'+(y+34)+'" text-anchor="middle" font-size="18" font-weight="800" fill="#0f2a43">K ('+(closed?'fermé':'ouvert')+')</text>'}
+function pile(x,y1,y2){
+ return '<rect x="'+(x-30)+'" y="'+(y1-8)+'" width="60" height="'+(y2-y1+16)+'" fill="'+BG+'"/><line x1="'+(x-28)+'" y1="'+y1+'" x2="'+(x+28)+'" y2="'+y1+'" stroke="#c0392b" stroke-width="6"/><line x1="'+(x-14)+'" y1="'+y2+'" x2="'+(x+14)+'" y2="'+y2+'" stroke="#0f2a43" stroke-width="6"/><text x="'+(x+36)+'" y="'+(y1+6)+'" font-size="20" font-weight="800" fill="#c0392b">+</text><text x="'+(x+36)+'" y="'+(y2+8)+'" font-size="22" font-weight="800" fill="#0f2a43">−</text><text x="'+(x+12)+'" y="'+(y2+34)+'" text-anchor="start" font-size="17" font-weight="800" fill="#0f2a43">Pile 4,5 V</text>'}
+function branch(tx,ty,nx,ny){return '<path d="M'+tx+' '+ty+' H'+nx+' V'+ny+'" fill="none" stroke="#f08a24" stroke-width="3" stroke-dasharray="5 4"/>'}
+function serSVG(){
+ var s=S.ser,glow=s.k?0.45:0;
+ var h='<svg viewBox="0 0 640 340" role="img" aria-label="Circuit en série"><rect width="640" height="340" rx="14" fill="'+BG+'"/>';
+ h+='<path d="M60 175V70H580V280H60V185" fill="none" stroke="'+WIRE+'" stroke-width="5"/>';
+ h+=pile(60,165,185)+swH(110,190,70,s.k);
+ h+=lamp(430,70,'L1',glow);
+ h+=lamp(400,280,'L2',glow);
+ if(s.V.G){h+=branch(154,166,60,140)+branch(154,184,60,220)+voltmeter(200,175,'V',s.k,E)}else h+=slot(200,175,'V');
+ if(s.V[1]){h+=branch(420,139,390,70)+branch(440,139,470,70)+voltmeter(430,165,'V1',s.k,SER_U1)}else h+=slot(430,165,'V1');
+ if(s.V[2]){h+=branch(290,216,360,280)+branch(310,216,440,280)+voltmeter(300,190,'V2',s.k,SER_U2)}else h+=slot(300,190,'V2');
+ h+='</svg>';return h}
+function parSVG(){
+ var s=S.par,on=s.k;
+ var h='<svg viewBox="0 0 640 340" role="img" aria-label="Circuit en dérivation"><rect width="640" height="340" rx="14" fill="'+BG+'"/>';
+ h+='<path d="M60 175V70H540V280H60V185M380 70V280" fill="none" stroke="'+WIRE+'" stroke-width="5"/>';
+ h+='<circle cx="380" cy="70" r="7" fill="#0f2a43"/><circle cx="380" cy="280" r="7" fill="#0f2a43"/>';
+ h+=pile(60,165,185)+swH(100,170,70,on);
+ h+=lamp(380,150,'L1',on?0.6:0);
+ h+=lamp(540,150,'L2',on?0.45:0);
+ if(s.V.G){h+=branch(154,166,60,140)+branch(154,184,60,220)+voltmeter(200,175,'V',on,PAR_U)}else h+=slot(200,175,'V');
+ if(s.V[1]){h+=branch(346,141,380,110)+branch(346,159,380,190)+voltmeter(300,150,'V1',on,PAR_U)}else h+=slot(300,150,'V1');
+ if(s.V[2]){h+=branch(496,141,540,110)+branch(496,159,540,190)+voltmeter(450,150,'V2',on,PAR_U)}else h+=slot(450,150,'V2');
+ h+='</svg>';return h}
+function mainSVG(sel){
+ function hot(k,el){return '<g data-part="'+k+'" style="cursor:pointer" stroke="'+(sel===k?'#f08a24':'transparent')+'" stroke-width="6">'+el+'</g>'}
+ var h='<svg viewBox="0 0 520 440" role="img" aria-label="Voltmètre"><rect x="90" y="10" width="340" height="420" rx="34" fill="#16466b" stroke="#0f2a43" stroke-width="6"/>';
+ h+=hot('ecran','<rect x="130" y="40" width="260" height="110" rx="12" fill="#cfeedd"/><text x="260" y="116" text-anchor="middle" font-size="64" font-weight="800" font-family="monospace" fill="#0b3b1f">4,50</text><text x="372" y="70" text-anchor="end" font-size="26" font-weight="800" fill="#0b3b1f">V</text>');
+ h+=hot('marche','<circle cx="160" cy="205" r="26" fill="#c0392b"/><path d="M160 190V208M150 194a14 14 0 1 0 20 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>');
+ h+=hot('calibre','<circle cx="300" cy="215" r="52" fill="#fff"/><circle cx="300" cy="215" r="34" fill="#0f2a43"/><path d="M300 215L322 190" stroke="#f08a24" stroke-width="8" stroke-linecap="round"/>')+'<g fill="#fff" font-size="15" font-weight="800" text-anchor="middle"><text x="238" y="294">20 V</text><text x="300" y="294">10 V</text><text x="364" y="294">2 V</text></g>';
+ h+='<text x="160" y="258" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">ON/OFF</text>';
+ h+=hot('borneV','<circle cx="190" cy="360" r="34" fill="#c0392b"/><circle cx="190" cy="360" r="14" fill="#2b0a07"/>')+'<text x="190" y="418" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">V</text>';
+ h+=hot('borneCOM','<circle cx="330" cy="360" r="34" fill="#1b1b1b"/><circle cx="330" cy="360" r="14" fill="#000" stroke="#555" stroke-width="2"/>')+'<text x="330" y="418" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">COM</text>';
+ h+='</svg>';return h}
+var PARTS={ecran:['Écran','Il affiche la valeur de la tension, en volts (V).'],marche:['Bouton ON/OFF','Il allume et éteint l\u2019appareil.'],calibre:['Sélecteur de calibre','Il choisit la plus grande valeur mesurable : 20 V, 10 V ou 2 V.'],borneV:['Borne V (rouge)','On la relie au côté + de la pile.'],borneCOM:['Borne COM (noire)','On la relie au côté − de la pile.']};
+/* ---------- pages ---------- */
+function home(){
+ var t=[['comp','1','Le voltmètre','Découvre l\u2019appareil et ses bornes.'],['ser','2','Circuit en série','Mesure U, U1 et U2.'],['par','3','Circuit en dérivation','Mesure U, U1 et U2.'],['quiz','4','Quiz','Teste ce que tu as appris.']];
+ return '<div class="card home"><h1>Le laboratoire du voltmètre</h1><p class="lead">Mesure la tension électrique, puis découvre les lois de la tension. Suis les 4 étapes.</p><div class="grid">'+t.map(function(x){return '<button class="tile'+(isDone(x[0])?' done':'')+'" data-go="'+x[0]+'"><span class="n">'+(isDone(x[0])?'✓':x[1])+'</span><span class="t">'+x[2]+'</span><span class="d">'+x[3]+'</span></button>'}).join('')+'</div><div class="ctl"><button class="btn sec" data-go="carnet">Ouvrir mon carnet</button></div></div>'}
+function comp(){
+ var n=Object.keys(S.seen).length;
+ var h='<div class="def">Le <b>voltmètre</b> est l\u2019appareil qui mesure la <b>tension électrique</b>. Son unité est le <b>volt (V)</b>. Il se branche <b>en dérivation</b>, aux bornes du dipôle.</div>';
+ h+='<div class="card center"><h2>Les parties du voltmètre</h2><p>Clique sur chaque partie pour la découvrir. (<b>'+n+'/5</b>)</p>'+mainSVG(S.selPart);
+ h+='<div class="parts">'+Object.keys(PARTS).map(function(k){return '<button class="part'+(S.selPart===k?' sel':'')+(S.seen[k]?' seen':'')+'" data-part="'+k+'">'+PARTS[k][0]+'</button>'}).join('')+'</div>';
+ h+='<div class="info">'+(S.selPart?'<b>'+PARTS[S.selPart][0]+' :</b> '+PARTS[S.selPart][1]:'Clique sur une partie de l\u2019appareil.')+'</div>';
+ h+='<div style="display:flex;align-items:center;gap:12px;margin-top:12px"><svg viewBox="0 0 60 60" style="width:60px">'+symV(30,30,24)+'</svg><b>Voici le symbole du voltmètre.</b></div></div>';
+ if(n>=5){h+='<div class="card center"><h2>Je vérifie</h2><p>Quelle borne relie-t-on au côté + de la pile ?</p><div class="choice">'+[['borneV','La borne V (rouge)'],['borneCOM','La borne COM (noire)']].map(function(c){var cl=S.termOk===true&&c[0]==='borneV'?' good':(S.termOk==='x'+c[0]?' wrong':'');return '<button data-term="'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(S.termOk===true?'<div class="fb ok">Bravo ! Passe à l\u2019étape 2.</div><div class="ctl"><button class="btn" data-go="ser">Étape 2 : circuit en série</button></div>':(S.termOk?'<div class="fb bad">Pas tout à fait. Relis la partie « Borne V ».</div>':''))+'</div>'}
+ return h}
+function stepBox(cls,n,title,body){return '<div class="step '+cls+'"><h3><span class="n">'+(cls==='ok'?'✓':n)+'</span>'+title+'</h3>'+(cls==='lock'?'':body)+'</div>'}
+function inputLine(key,lab,P){var v=P.val[key]||'';return '<div class="ln"><b>'+lab+' =</b><input type="text" inputmode="decimal" data-in="'+key+'" value="'+v+'" '+(P.done[key]?'disabled':'')+'><span>V</span>'+(P.done[key]?'':'<button class="btn" data-chk="'+key+'">Vérifier</button>')+'</div>'+(P.fb[key]?'<div class="fb '+(P.done[key]?'ok':'bad')+'">'+P.fb[key]+'</div>':'')}
+function swBtn(P,which){return '<div class="ctl"><button class="btn sw'+(P.k?' on':'')+'" data-sw="'+which+'">Interrupteur K : '+(P.k?'fermé (cliquer pour ouvrir)':'ouvert (cliquer pour fermer)')+'</button></div>'}
+function voltBtns(P,which,names){var lab={G:'V',1:'V1',2:'V2'};return '<div class="ctl">'+names.map(function(n){return '<button class="btn '+(P.V[n]?'org':'sec')+'" data-vm="'+which+':'+n+'">'+(P.V[n]?'Retirer':'Placer')+' '+lab[n]+'</button>'}).join('')+'</div>'}
+function series(){
+ var P=S.ser,d=P.done,cur=!P.k?1:!d.U?2:!d.U1?3:!d.U2?4:5,n=Object.keys(d).length;
+ var h='<div class="def">En série, la tension aux bornes du générateur est <b>la somme</b> des tensions aux bornes des lampes : <b>U = U1 + U2</b>.</div><div class="two"><div class="card"><h2>Circuit en série</h2>'+serSVG()+swBtn(P,'ser')+'<p class="legend">Place des voltmètres aux emplacements orange : V aux bornes de la pile, V1 aux bornes de L1, V2 aux bornes de L2. Le voltmètre se branche en dérivation.</p>'+voltBtns(P,'ser',['G',1,2])+'</div><div>';
+ h+='<div class="card"><h2>Mes étapes</h2><div class="bar"><i style="width:'+(n*20)+'%"></i></div>';
+ h+=stepBox(P.k?'ok':'cur',1,'Ferme l\u2019interrupteur K.','<p>Utilise le bouton sous le schéma.</p>');
+ h+=stepBox(d.U?'ok':(cur===2?'cur':'lock'),2,'Mesure U avec V.','<p>Place V aux bornes de la pile, lis l\u2019écran et écris la valeur.</p>'+inputLine('U','U',P));
+ h+=stepBox(d.U1?'ok':(cur===3?'cur':'lock'),3,'Mesure U1 avec V1.','<p>Place V1 aux bornes de la lampe L1.</p>'+inputLine('U1','U1',P));
+ h+=stepBox(d.U2?'ok':(cur===4?'cur':'lock'),4,'Mesure U2 avec V2.','<p>Place V2 aux bornes de la lampe L2.</p>'+inputLine('U2','U2',P));
+ h+=stepBox(d.c?'ok':(cur===5?'cur':'lock'),5,'Je conclus.','<p>Compare U avec U1 et U2.</p><div class="choice">'+[['a','U = U1 = U2'],['b','U = U1 + U2'],['c','U = U1 − U2']].map(function(c){var cl=P.concl===c[0]?(c[0]==='b'?' good':' wrong'):'';return '<button data-cc="ser:'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(d.c?'<div class="formula">U = U1 + U2</div><div class="fb ok">Bravo ! '+fmt(SER_U1)+' + '+fmt(SER_U2)+' = '+fmt(E)+' V. Résultat enregistré dans ton carnet.</div><div class="ctl"><button class="btn" data-go="par">Étape 3 : en dérivation</button></div>':(P.concl?'<div class="fb bad">Fais le calcul : U1 + U2. Compare avec U.</div>':'')));
+ h+='<div class="ctl"><button class="btn sec" data-reset="ser">Recommencer</button></div></div></div></div>';return h}
+function parallel(){
+ var P=S.par,d=P.done,cur=!P.k?1:!d.U?2:!d.U1?3:!d.U2?4:5,n=Object.keys(d).length;
+ var h='<div class="def">En dérivation, la tension est <b>la même</b> aux bornes de chaque branche : <b>U = U1 = U2</b>.</div><div class="two"><div class="card"><h2>Circuit en dérivation</h2>'+parSVG()+swBtn(P,'par')+'<p class="legend">V mesure la tension de la pile, V1 celle de la lampe L1, V2 celle de la lampe L2.</p>'+voltBtns(P,'par',['G',1,2])+'</div><div>';
+ h+='<div class="card"><h2>Mes étapes</h2><div class="bar"><i style="width:'+(n*20)+'%"></i></div>';
+ h+=stepBox(P.k?'ok':'cur',1,'Ferme l\u2019interrupteur K.','<p>Utilise le bouton sous le schéma.</p>');
+ h+=stepBox(d.U?'ok':(cur===2?'cur':'lock'),2,'Mesure U avec V.','<p>Place V aux bornes de la pile.</p>'+inputLine('U','U',P));
+ h+=stepBox(d.U1?'ok':(cur===3?'cur':'lock'),3,'Mesure U1 avec V1.','<p>Place V1 aux bornes de la lampe L1.</p>'+inputLine('U1','U1',P));
+ h+=stepBox(d.U2?'ok':(cur===4?'cur':'lock'),4,'Mesure U2 avec V2.','<p>Place V2 aux bornes de la lampe L2.</p>'+inputLine('U2','U2',P));
+ h+=stepBox(d.c?'ok':(cur===5?'cur':'lock'),5,'Je conclus.','<p>Compare U, U1 et U2.</p><div class="choice">'+[['a','U = U1 + U2'],['b','U = U1 = U2 : la tension est la même partout'],['c','U est plus grande que U1']].map(function(c){var cl=P.concl===c[0]?(c[0]==='b'?' good':' wrong'):'';return '<button data-cc="par:'+c[0]+'" class="'+cl.trim()+'">'+c[1]+'</button>'}).join('')+'</div>'+(d.c?'<div class="formula">U = U1 = U2</div><div class="fb ok">Bravo ! Résultat enregistré dans ton carnet.</div><div class="ctl"><button class="btn" data-go="quiz">Étape 4 : quiz</button></div>':(P.concl?'<div class="fb bad">Regarde encore tes trois mesures. Elles sont égales.</div>':'')));
+ h+='<div class="ctl"><button class="btn sec" data-reset="par">Recommencer</button></div></div></div></div>';return h}
+var Q=[
+ ['Quel appareil mesure la tension électrique ?',['L\u2019ampèremètre','Le voltmètre','Le thermomètre'],1,'Le voltmètre mesure la tension électrique.'],
+ ['Quelle est l\u2019unité de la tension électrique ?',['L\u2019ampère (A)','Le volt (V)','L\u2019ohm (Ω)'],1,'La tension se mesure en volts (V).'],
+ ['Comment branche-t-on le voltmètre ?',['En série','En dérivation','Comme on veut'],1,'Le voltmètre se branche en dérivation, aux bornes du dipôle.'],
+ ['Quelle borne relie-t-on au côté + de la pile ?',['V','COM','ON/OFF'],0,'On relie la borne V au côté + de la pile.'],
+ ['En série, U1 = 1,5 V et U2 = 3 V. Combien vaut U ?',['4,5 V','1,5 V','2 V'],0,'U = U1 + U2 = 1,5 + 3 = 4,5 V.'],
+ ['En dérivation, U = 4,5 V. Combien vaut U2 ?',['9 V','4,5 V','2,25 V'],1,'En dérivation, la tension est la même partout.'],
+ ['Quel est le symbole du voltmètre ?',['SV','SA','SL'],0,'Le symbole est un cercle avec la lettre V.']];
+function quiz(){
+ var q=S.quiz,h='<div class="card center"><h2>Quiz du voltmètre</h2>';
+ if(q.done){var pct=q.score/Q.length;h+='<div class="score">'+q.score+' / '+Q.length+'</div><div class="fb '+(pct>=0.7?'ok':'info')+'">'+(pct>=0.7?'Bravo ! Tu as bien compris.':'Courage ! Refais les étapes 2 et 3, puis recommence.')+'</div><div class="ctl"><button class="btn" data-qreset="1">Refaire le quiz</button><button class="btn sec" data-go="carnet">Voir mon carnet</button></div></div>';return h}
+ var x=Q[q.i];
+ h+='<div class="bar"><i style="width:'+(q.i/Q.length*100)+'%"></i></div><p><b>Question '+(q.i+1)+' sur '+Q.length+'</b></p><h3>'+(q.i===6?'Quel est le symbole du voltmètre ?':x[0])+'</h3><div class="choice">';
+ if(q.i===6){var sv=[symV(30,30,24),'<circle cx="30" cy="30" r="24" fill="#fff" stroke="#0f2a43" stroke-width="4"/><text x="30" y="40" text-anchor="middle" font-size="29" font-weight="800" fill="#0f2a43">A</text>','<circle cx="30" cy="30" r="24" fill="#fff" stroke="#0f2a43" stroke-width="4"/><path d="M13 13L47 47M47 13L13 47" stroke="#0f2a43" stroke-width="4"/>'];
+  h+=sv.map(function(s,i){return '<button data-q="'+i+'" class="'+qcls(i,x)+'"><svg viewBox="0 0 60 60" style="width:56px">'+s+'</svg></button>'}).join('')}
+ else h+=x[1].map(function(o,i){return '<button data-q="'+i+'" class="'+qcls(i,x)+'">'+o+'</button>'}).join('');
+ h+='</div>';
+ if(q.sel!==null){h+='<div class="fb '+(q.sel===x[2]?'ok':'bad')+'">'+(q.sel===x[2]?'Correct ! ':'Faux. ')+x[3]+'</div><div class="ctl"><button class="btn" data-qnext="1">'+(q.i===Q.length-1?'Voir mon score':'Question suivante')+'</button></div>'}
+ return h+'</div>'}
+function qcls(i,x){var q=S.quiz;if(q.sel===null)return '';if(i===x[2])return 'good';return q.sel===i?'wrong':''}
+function carnet(){
+ var s=S.ser.done,p=S.par.done;
+ var h='<div class="card"><h2>Mon carnet</h2><p>Tes résultats se remplissent tout seuls quand tu valides une mesure.</p>';
+ h+='<h3>Circuit en série</h3><table><tr><th>U</th><th>U1</th><th>U2</th><th>Conclusion</th></tr><tr><td>'+(s.U?fmt(E)+' V':'—')+'</td><td>'+(s.U1?fmt(SER_U1)+' V':'—')+'</td><td>'+(s.U2?fmt(SER_U2)+' V':'—')+'</td><td>'+(s.c?'U = U1 + U2':'—')+'</td></tr></table>';
+ h+='<h3 style="margin-top:14px">Circuit en dérivation</h3><table><tr><th>U</th><th>U1</th><th>U2</th><th>Conclusion</th></tr><tr><td>'+(p.U?fmt(PAR_U)+' V':'—')+'</td><td>'+(p.U1?fmt(PAR_U)+' V':'—')+'</td><td>'+(p.U2?fmt(PAR_U)+' V':'—')+'</td><td>'+(p.c?'U = U1 = U2':'—')+'</td></tr></table>';
+ h+='<h3 style="margin-top:14px">Quiz</h3><p>'+(S.quiz.done?'<b>'+S.quiz.score+' / '+Q.length+'</b>':'Pas encore fait.')+'</p>';
+ h+='<h3>Mes conclusions</h3><label>En série, j\u2019écris :</label><textarea data-note="s" placeholder="Écris ta phrase ici...">'+S.note.s+'</textarea><label>En dérivation, j\u2019écris :</label><textarea data-note="p" placeholder="Écris ta phrase ici...">'+S.note.p+'</textarea>';
+ h+='<div class="fb info" style="margin-top:12px">Phrases modèles : « En série, U est égale à la somme U1 + U2. » · « En dérivation, la tension est la même partout : U = U1 = U2. »</div></div>';return h}
+function render(){
+ var body={home:home,comp:comp,ser:series,par:parallel,quiz:quiz,carnet:carnet}[S.page]();
+ APP.innerHTML=nav()+'<main>'+body+'</main><div class="credit"><button data-credit="1">ⓘ Crédit</button></div>'+(S.showCredit?'<div class="ov" data-credit="0"><div>Laboratoire programmé par Salimprof<br><button class="btn" data-credit="0">Fermer</button></div></div>':'')}
+function check(P,key,target,cond,label){
+ var v=num(P.val[key]);
+ if(!P.k)P.fb[key]='Ferme d\u2019abord l\u2019interrupteur K.';
+ else if(!cond())P.fb[key]=label;
+ else if(v===null)P.fb[key]='Écris la valeur lue sur l\u2019écran.';
+ else if(ok(v,target)){P.done[key]=1;P.fb[key]='Correct ! '+key+' = '+fmt(target)+' V';}
+ else P.fb[key]='Regarde bien l\u2019écran du voltmètre et recommence.'}
+APP.addEventListener('click',function(e){
+ var t=e.target.closest('[data-go],[data-part],[data-term],[data-sw],[data-vm],[data-chk],[data-cc],[data-reset],[data-q],[data-qnext],[data-qreset],[data-credit]');
+ if(!t)return;var d=t.dataset;
+ if(d.go){S.page=d.go;window.scrollTo&&window.scrollTo(0,0)}
+ else if(d.part){S.selPart=d.part;S.seen[d.part]=1}
+ else if(d.term){S.termOk=d.term==='borneV'?true:'x'+d.term}
+ else if(d.sw){var P=S[d.sw];P.k=!P.k}
+ else if(d.vm){var a=d.vm.split(':');S[a[0]].V[a[1]]=!S[a[0]].V[a[1]]}
+ else if(d.chk){var k=d.chk,isS=S.page==='ser';
+  if(isS){var P2=S.ser;var m={U:'G',U1:1,U2:2},tg2={U:E,U1:SER_U1,U2:SER_U2},lb={G:'V',1:'V1',2:'V2'};check(P2,k,tg2[k],function(){return P2.V[m[k]]},'Place d\u2019abord le voltmètre '+lb[m[k]]+'.')}
+  else{var P3=S.par,mm={U:'G',U1:1,U2:2},tg={U:PAR_U,U1:PAR_U,U2:PAR_U},lb2={G:'V',1:'V1',2:'V2'};check(P3,k,tg[k],function(){return P3.V[mm[k]]},'Place d\u2019abord le voltmètre '+lb2[mm[k]]+'.')}}
+ else if(d.cc){var c=d.cc.split(':'),PP=S[c[0]];PP.concl=c[1];if(c[1]==='b')PP.done.c=1}
+ else if(d.reset){var r=d.reset;S[r]=r==='ser'?{k:false,V:{G:false,1:false,2:false},done:{},val:{},fb:{},concl:null}:{k:false,V:{G:false,1:false,2:false},done:{},val:{},fb:{},concl:null}}
+ else if(d.q!==undefined){if(S.quiz.sel===null){S.quiz.sel=+d.q;if(S.quiz.sel===Q[S.quiz.i][2])S.quiz.score++}}
+ else if(d.qnext){if(S.quiz.i===Q.length-1)S.quiz.done=true;else S.quiz.i++;S.quiz.sel=null}
+ else if(d.qreset){S.quiz={i:0,ans:{},score:0,done:false,sel:null}}
+ else if(d.credit!==undefined){S.showCredit=d.credit==='1'}
+ render()});
+APP.addEventListener('input',function(e){var t=e.target;if(t.dataset.in){(S.page==='ser'?S.ser:S.par).val[t.dataset.in]=t.value}else if(t.dataset.note){S.note[t.dataset.note]=t.value}});
+render();
+window.__voltTest={S:S,render:render,E:E,SER_U1:SER_U1,SER_U2:SER_U2,PAR_U:PAR_U};
+}
+
+(function(){var host=document.getElementById("host");var R=host.attachShadow({mode:"open"});R.innerHTML="<style>"+":host{display:block;--navy:#0f2a43;--teal:#0e9f9d;--teal2:#0b7f7d;--orange:#f08a24;--bg:#eaf1f6;--card:#fff;--ink:#10243a;--mut:#3f566e;--line:#9db4c8;--ok:#127a3f;--bad:#b3261e;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;font-size:18px;line-height:1.4;min-height:100vh}\n*{box-sizing:border-box}\nbutton{font:inherit;cursor:pointer}\nh1,h2,h3{margin:0 0 8px;color:var(--navy)}\n.top{background:var(--navy);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:20}\n.logo{font-weight:800;font-size:1.2rem;margin-right:8px}.logo b{color:#6fe3df}\n.nav{display:flex;gap:8px;flex-wrap:wrap}\n.nav button{background:#1d4467;color:#fff;border:2px solid #6fe3df55;border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600}\n.nav button.on{background:#fff;color:var(--navy);border-color:#fff}\n.nav button .ck{color:#6fe3df;margin-left:4px}.nav button.on .ck{color:var(--ok)}\nmain{max-width:1180px;margin:0 auto;padding:16px 14px 90px}\n.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}\n.home h1{font-size:2.2rem}\n.home p.lead{font-size:1.2rem;color:var(--mut);margin:0 0 14px}\n.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}\n.tile{background:#fff;border:3px solid var(--navy);border-radius:16px;padding:18px;text-align:left;color:var(--navy);display:flex;flex-direction:column;gap:6px}\n.tile:hover{background:#e8f8f7;border-color:var(--teal)}\n.tile .n{width:42px;height:42px;border-radius:50%;background:var(--orange);color:#fff;font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center}\n.tile .t{font-size:1.3rem;font-weight:800}.tile .d{color:var(--mut)}\n.tile.done{border-color:var(--ok)}.tile.done .n{background:var(--ok)}\n.btn{background:var(--teal);color:#fff;border:0;border-radius:12px;padding:10px 18px;font-weight:700;min-height:48px}\n.btn:hover{background:var(--teal2)}.btn.sec{background:#dbe8f2;color:var(--navy);border:2px solid var(--line)}\n.btn.org{background:var(--orange);color:#1b1000}.btn:disabled{opacity:.45;cursor:not-allowed}\n.def{background:#fff7e8;border:3px solid var(--orange);border-radius:16px;padding:16px 20px;margin-bottom:16px;font-size:1.2rem;font-weight:600;color:var(--navy)}\n.def b{color:#a24f00}\n.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:16px;align-items:start}\n@media(max-width:860px){.two{grid-template-columns:1fr}}\n.center{max-width:760px;margin:0 auto}\nsvg{width:100%;height:auto;display:block}\n.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}\n.part{background:#fff;border:3px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font-weight:700;color:var(--navy);min-height:52px}\n.part.sel{border-color:var(--orange);background:#fff3e0}.part.seen{border-color:var(--ok)}\n.part.seen:after{content:\" \u2713\";color:var(--ok)}\n.info{background:#e8f8f7;border:3px solid var(--teal);border-radius:12px;padding:12px 16px;margin-top:12px;font-size:1.1rem;min-height:70px}\n.bar{height:16px;background:#dbe8f2;border-radius:99px;overflow:hidden;margin:6px 0 12px;border:2px solid var(--line)}\n.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}\n.step{border:3px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}\n.step.cur{border-color:var(--orange);background:#fff7e8}\n.step.ok{border-color:var(--ok);background:#e9f8ef}\n.step.lock{opacity:.55}\n.step h3{font-size:1.1rem;display:flex;gap:10px;align-items:center}\n.step h3 .n{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}\n.step.ok h3 .n{background:var(--ok)}.step.cur h3 .n{background:var(--orange)}\n.ln{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}\ninput[type=text],textarea{border:3px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;width:110px;background:#fff;color:var(--ink)}\ntextarea{width:100%;min-height:80px}\ninput:focus,textarea:focus{outline:none;border-color:var(--teal)}\n.fb{margin-top:8px;border-radius:10px;padding:8px 12px;font-weight:600}\n.fb.ok{background:#d8f3e3;color:var(--ok)}.fb.bad{background:#fde3e0;color:var(--bad)}.fb.info{background:#e3effa;color:#14507f}\n.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}\n.sw.on{background:var(--ok)}\n.choice{display:grid;gap:8px;margin-top:8px}\n.choice button{background:#fff;border:3px solid var(--navy);border-radius:12px;padding:10px 14px;text-align:left;font-weight:600;color:var(--navy);min-height:50px}\n.choice button:hover{background:#e8f8f7}\n.choice button.good{border-color:var(--ok);background:#d8f3e3}.choice button.wrong{border-color:var(--bad);background:#fde3e0}\n.formula{font-size:1.8rem;font-weight:800;color:var(--ok);text-align:center;margin-top:8px}\ntable{border-collapse:collapse;width:100%}\nth,td{border:2px solid var(--line);padding:8px 10px;text-align:center}\nth{background:var(--navy);color:#fff}\n.score{font-size:2rem;font-weight:800;color:var(--navy)}\n.credit{position:fixed;left:0;right:0;bottom:0;background:var(--navy);padding:8px;text-align:center;z-index:30}\n.credit button{background:#fff;color:var(--navy);border:0;border-radius:99px;padding:8px 18px;font-weight:700;min-height:42px}\n.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50}\n.ov div{background:#fff;border-radius:16px;padding:24px;max-width:340px;text-align:center;font-size:1.2rem;font-weight:700;color:var(--navy)}\n.ov button{margin-top:14px}\n.legend{font-size:1rem;color:var(--mut);margin-top:6px}\n"+"</style>"+"<div id=\"app\"></div>";startLab(R)})();
+</script></body></html>
