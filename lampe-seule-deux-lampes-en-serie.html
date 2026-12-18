@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PhysicsLab Pro · Une lampe seule, deux lampes en série</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;font-weight:700;background:#f1ebfa;color:#2b1d45;min-height:100vh}
+header{background:linear-gradient(90deg,#5b2d90,#8a56c4);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1;min-width:200px}
+header h1 small{display:block;font-size:13px;opacity:.85}
+.ib{width:42px;height:42px;border-radius:50%;border:none;background:#fff;color:#5b2d90;font-size:20px;font-weight:900;cursor:pointer;box-shadow:0 2px 6px #0003}
+.ib:active{transform:scale(.93)}
+#stepper{display:flex;justify-content:center;gap:10px;padding:12px 8px 4px}
+.st{width:46px;height:46px;border-radius:50%;background:#fff;color:#8a56c4;border:3px solid #c9b2e6;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
+.st.on{background:#7b46b4;color:#fff;border-color:#5b2d90;transform:scale(1.12)}
+.st.ok{background:#35b36b;color:#fff;border-color:#2a8f55}
+main{max-width:900px;margin:0 auto;padding:6px 12px 24px}
+#situation{background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 2px 8px #0002;font-size:19px;color:#2b1d45}
+#situation .mt{margin-top:6px;color:#4b2480}
+#task{background:#fff;border-radius:16px;padding:12px 16px;border-left:8px solid #7b46b4;box-shadow:0 2px 8px #0002;font-size:22px;color:#4b2480;margin-top:10px}
+#task small{display:block;font-size:17px;color:#2b1d45;margin-top:4px}
+#stage{background:#fff;border-radius:16px;margin-top:10px;box-shadow:0 2px 8px #0002;padding:6px}
+svg{width:100%;height:auto;max-height:54vh;display:block;touch-action:manipulation}
+#bench{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:flex-start}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 8px #0002;padding:12px}
+.appareil{width:252px;flex:0 0 auto}
+.ap-titre{font-size:18px;color:#4b2480;margin-bottom:8px;text-align:center}
+.ecran{background:#16233d;border-radius:12px;padding:12px 6px;text-align:center;font-family:"Consolas","Courier New",monospace;font-size:36px;letter-spacing:0;color:#7cffb2;min-height:64px;display:flex;align-items:center;justify-content:center}
+.ecran .u{font-size:22px;margin-left:8px}
+.ap-note{font-size:15px;color:#4b2480;margin-top:8px;min-height:46px;text-align:center;line-height:1.3}
+.releve{flex:1 1 340px;min-width:280px}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th{background:#7b46b4;color:#fff;padding:8px}
+td{border:3px solid #e0d0f4;padding:7px;text-align:center}
+td.row{background:#f5eefd;color:#4b2480;text-align:left}
+td.v{font-family:"Consolas","Courier New",monospace;font-size:19px;color:#2b1d45}
+tr.fait td.v{background:#dff7e8;color:#1d7a45}
+tr.actif td.row{background:#eadcff}
+#msg{margin-top:10px;border-radius:14px;padding:12px 16px;font-size:20px;background:#fff7d6;border:3px solid #f2c94c;min-height:56px}
+#msg.good{background:#dff7e8;border-color:#35b36b}
+#msg.bad{background:#ffe5e5;border-color:#e07070}
+#actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;justify-content:center}
+#actions.colonne{flex-direction:column;align-items:stretch}
+#actions.centre{flex-direction:row;justify-content:center}
+.btn{font:inherit;font-size:19px;border:none;border-radius:14px;padding:12px 20px;background:#7b46b4;color:#fff;cursor:pointer;box-shadow:0 3px 0 #4b2480;text-align:left;line-height:1.35}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.q{background:#fff;color:#4b2480;border:4px solid #7b46b4;box-shadow:none}
+.btn.q:hover{background:#eadcff}
+.btn.go{background:#35b36b;box-shadow:0 3px 0 #2a8f55;animation:pulse 1.2s infinite;text-align:center}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes flow{to{stroke-dashoffset:-32}}
+.flow{animation:flow .7s linear infinite}
+.dipole{cursor:pointer}
+.dipole:hover circle.zone,.dipole:hover rect.zone{stroke:#7b46b4;stroke-width:4;stroke-dasharray:7 5}
+#win{position:fixed;inset:0;background:#2b1d45cc;display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#win div{background:#fff;border-radius:24px;padding:24px 28px;text-align:center;font-size:20px;color:#4b2480;max-width:520px}
+#win h2{font-size:46px;margin:0 0 8px;color:#35b36b}
+#win p{line-height:1.45}
+#win .btn{margin:6px 4px 0}
+#modal{position:fixed;inset:0;background:#2b1d45cc;display:none;align-items:center;justify-content:center;z-index:30;padding:12px}
+#modal div{background:#fff;border-radius:20px;padding:24px 32px;text-align:center;font-size:20px;color:#4b2480}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:25}
+@media (max-width:640px){
+ header h1{font-size:17px}
+ #situation{font-size:17px}
+ #task{font-size:19px}
+ #task small{font-size:15px}
+ .appareil{width:100%}
+ .ecran{font-size:30px}
+ table{font-size:15px}
+ td.v{font-size:17px}
+ #msg{font-size:18px}
+ .btn{font-size:17px}
+}
+</style></head><body>
+<header>
+<h1>PhysicsLab Pro<small>TÂCHE 2 · Une lampe seule, deux lampes en série</small></h1>
+<button class="ib" id="bsnd" title="Son" aria-label="Son">🔊</button>
+<button class="ib" id="brst" title="Recommencer" aria-label="Recommencer">↻</button>
+<button class="ib" id="binfo" title="Crédit" aria-label="Crédit">i</button>
+</header>
+<div id="stepper"><div class="st" id="s1">1</div><div class="st" id="s2">2</div><div class="st" id="s3">3</div><div class="st" id="s4">4</div></div>
+<main>
+<div id="situation">
+Avec la même pile et des lampes identiques, la lampe du circuit A brille fort, tandis que les deux lampes du circuit B brillent faiblement.
+<div class="mt">Ma tâche : expliquer cette différence d’éclat.</div>
+</div>
+<div id="task"></div>
+<div id="stage"><svg id="svg" viewBox="0 0 750 640" aria-label="Les deux circuits et le voltmètre"></svg></div>
+<div id="bench">
+  <div class="card appareil">
+    <div class="ap-titre">Voltmètre</div>
+    <div class="ecran" id="ecran">— — —</div>
+    <div class="ap-note" id="apNote">Clique sur la pile ou sur une lampe pour y brancher le voltmètre.</div>
+  </div>
+  <div class="card releve">
+    <div class="ap-titre">Mon relevé de mesures</div>
+    <table>
+      <tr><th>Dipôle</th><th>Tension mesurée</th></tr>
+      <tr><td class="row">Circuit A · la lampe</td><td class="v" id="mA-lampe">—</td></tr>
+      <tr><td class="row">Circuit A · la pile</td><td class="v" id="mA-pile">—</td></tr>
+      <tr><td class="row">Circuit B · la lampe L1</td><td class="v" id="mB-L1">—</td></tr>
+      <tr><td class="row">Circuit B · la lampe L2</td><td class="v" id="mB-L2">—</td></tr>
+      <tr><td class="row">Circuit B · la pile (U<sub>e</sub>)</td><td class="v" id="mB-pile">—</td></tr>
+    </table>
+  </div>
+</div>
+<div id="msg"></div>
+<div id="actions"></div>
+</main>
+<canvas id="conf"></canvas>
+<div id="win"><div><h2>Bravo !</h2><p id="wint"></p><button class="btn" id="wrst">↻ Recommencer</button> <button class="btn q" id="wclose">Fermer</button></div></div>
+<div id="modal"><div><p>Laboratoire programmé par Salimprof</p><button class="btn" id="mclose">Fermer</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let S;
+const BRANCHE={
+ 'A-lampe':{t:[600,110,600,170],b:[712,140],nom:'la lampe du circuit A',v:'4,50'},
+ 'A-pile':{t:[110,132,110,178],b:[30,140],nom:'la pile du circuit A',v:'4,50'},
+ 'B-L1':{t:[600,440,600,500],b:[712,470],nom:'la lampe L1',v:'2,25'},
+ 'B-L2':{t:[300,380,360,380],b:[330,462],nom:'la lampe L2',v:'2,25'},
+ 'B-pile':{t:[110,447,110,493],b:[30,470],nom:'la pile du circuit B',v:'4,50'}
+};
+const FILS_A=['M110 70H600','M600 70V110','M600 170V250','M600 250H110','M110 250V165','M110 145V70'];
+const FILS_B=['M110 380H300','M360 380H600','M600 380V440','M600 500V560','M600 560H110','M110 560V480','M110 460V380'];
+const FIL='stroke="#1f2a44" stroke-width="5" stroke-linecap="round" fill="none"';
+
+function init(){
+ S={step:1,mes:{},connected:null,done:[false,false,false,false],q3:false};
+ document.querySelectorAll('td.v').forEach(t=>{t.textContent='—';t.parentNode.classList.remove('fait','actif')});
+ $('win').style.display='none';
+ setStep(1);majEcran();majReleve();
+}
+/* sons */
+let AC,muted=false;
+function tone(f,d,t='sine',v=.15,when=0){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(AC.destination);const s=AC.currentTime+when;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.start(s);o.stop(s+d)}catch(e){}}
+const sClick=()=>tone(520,.08,'triangle'),sOk=()=>{tone(523,.15,'sine',.15);tone(659,.15,'sine',.15,.12);tone(784,.25,'sine',.15,.24)},sBad=()=>tone(180,.3,'sawtooth',.08),sOn=()=>{tone(400,.1,'square',.06);tone(800,.15,'square',.06,.08)};
+$('bsnd').onclick=()=>{muted=!muted;$('bsnd').textContent=muted?'🔇':'🔊'};
+$('binfo').onclick=()=>$('modal').style.display='flex';$('mclose').onclick=()=>$('modal').style.display='none';
+$('brst').onclick=()=>{sClick();init()};$('wrst').onclick=()=>{$('win').style.display='none';init()};$('wclose').onclick=()=>$('win').style.display='none';
+
+/* ---------- dessin ---------- */
+function lampe(x,y,nom,force,id){
+ const R=force==='fort'?90:58, op=force==='fort'?1:.5;
+ const r1=force==='fort'?40:36, r2=force==='fort'?60:48;
+ let rayons='';
+ for(let a=0;a<8;a++){const ang=a*Math.PI/4;
+  rayons+=`<line x1="${(x+Math.cos(ang)*r1).toFixed(1)}" y1="${(y+Math.sin(ang)*r1).toFixed(1)}" x2="${(x+Math.cos(ang)*r2).toFixed(1)}" y2="${(y+Math.sin(ang)*r2).toFixed(1)}" stroke="#f2b705" stroke-width="5" stroke-linecap="round"/>`;}
+ const nomTxt=nom?`<text x="${x+44}" y="${y-38}" font-size="21" fill="#4b2480">${nom}</text>`:'';
+ return `<g class="dipole" id="${id}" role="button" tabindex="0" aria-label="Brancher le voltmètre sur ${nom?'la lampe '+nom:'la lampe'}">
+  <circle cx="${x}" cy="${y}" r="${R}" fill="url(#glow)" opacity="${op}"/>
+  <g opacity="${force==='fort'?1:.6}">${rayons}</g>
+  <circle cx="${x}" cy="${y}" r="30" fill="#ffe14d" stroke="#1f2a44" stroke-width="5"/>
+  <path d="M${x-21} ${y-21}L${x+21} ${y+21}M${x+21} ${y-21}L${x-21} ${y+21}" stroke="#1f2a44" stroke-width="5" stroke-linecap="round"/>
+  <circle class="zone" cx="${x}" cy="${y}" r="50" fill="#fff" fill-opacity="0" stroke="none"/>
+  ${nomTxt}</g>`;
+}
+function pile(x,yLong,yShort,id){
+ const lw=58,sw=34;
+ return `<g class="dipole" id="${id}" role="button" tabindex="0" aria-label="Brancher le voltmètre sur la pile">
+  <line x1="${x-lw/2}" y1="${yLong}" x2="${x+lw/2}" y2="${yLong}" stroke="#1f2a44" stroke-width="5"/>
+  <line x1="${x-sw/2}" y1="${yShort}" x2="${x+sw/2}" y2="${yShort}" stroke="#1f2a44" stroke-width="9"/>
+  <text x="${x+46}" y="${yLong-6}" font-size="24" fill="#c0392b">+</text>
+  <text x="${x+46}" y="${yShort+24}" font-size="24" fill="#2255cc">−</text>
+  <rect class="zone" x="${x-46}" y="${yLong-26}" width="92" height="${yShort-yLong+52}" fill="#fff" fill-opacity="0" stroke="none"/>
+ </g>`;
+}
+function badge(k){
+ const c=BRANCHE[k];if(!c)return'';
+ const [x1,y1,x2,y2]=c.t,[bx,by]=c.b;
+ return `<g pointer-events="none">
+  <line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="#c0392b" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  <line x1="${x2}" y1="${y2}" x2="${bx}" y2="${by}" stroke="#1f2a44" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  <circle cx="${bx}" cy="${by}" r="24" fill="#fff" stroke="#7b46b4" stroke-width="4"/>
+  <text x="${bx}" y="${by+9}" text-anchor="middle" font-size="24" fill="#4b2480">V</text></g>`;
+}
+function flux(arr){return arr.map(d=>`<path d="${d}" fill="none" stroke="#ff8a1f" stroke-width="6" stroke-dasharray="2 30" stroke-linecap="round" class="flow"/>`).join('')}
+function draw(){
+ let h='<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffe14d" stop-opacity=".95"/><stop offset=".6" stop-color="#ffe14d" stop-opacity=".45"/><stop offset="1" stop-color="#ffe14d" stop-opacity="0"/></radialGradient></defs>';
+ h+='<text x="62" y="64" font-size="30" fill="#4b2480">A</text>';
+ h+='<text x="62" y="374" font-size="30" fill="#4b2480">B</text>';
+ h+=FILS_A.map(d=>`<path d="${d}" ${FIL}/>`).join('');
+ h+=FILS_B.map(d=>`<path d="${d}" ${FIL}/>`).join('');
+ h+=pile(110,145,165,'dA-pile');
+ h+=lampe(600,140,'','fort','dA-lampe');
+ h+=pile(110,460,480,'dB-pile');
+ h+=lampe(330,380,'L2','faible','dB-L2');
+ h+=lampe(600,470,'L1','faible','dB-L1');
+ h+='<text x="355" y="296" text-anchor="middle" font-size="21" fill="#4b2480">La lampe brille fort.</text>';
+ h+='<text x="355" y="606" text-anchor="middle" font-size="21" fill="#4b2480">Les deux lampes brillent faiblement.</text>';
+ if(S.connected)h+=badge(S.connected);
+ $('svg').innerHTML=h;
+ ['dA-lampe','dA-pile','dB-L1','dB-L2','dB-pile'].forEach(id=>{
+  const e=$(id);if(!e)return;const k=id.slice(1);
+  e.addEventListener('click',()=>connect(k));
+  e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();connect(k)}});
+ });
+}
+/* ---------- mesure ---------- */
+function connect(k){
+ const c=BRANCHE[k];if(!c)return;
+ S.connected=k;S.mes[k]=c.v;sClick();
+ draw();majEcran();majReleve();
+ if(S.step===3&&!S.q3){say('Le voltmètre est branché aux bornes de '+c.nom+' : '+c.v+' V.');}
+ progress();
+}
+function majEcran(){
+ const k=S.connected;
+ if(!k){$('ecran').textContent='— — —';$('apNote').textContent='Clique sur la pile ou sur une lampe pour y brancher le voltmètre.';return}
+ const c=BRANCHE[k];
+ $('ecran').innerHTML=c.v+'<span class="u">V</span>';
+ $('apNote').textContent='Branché aux bornes de '+c.nom+'.';
+}
+function majReleve(){
+ Object.keys(BRANCHE).forEach(k=>{
+  const cell=$('m'+k);if(!cell)return;
+  const tr=cell.parentNode;
+  if(S.mes[k]){cell.textContent=S.mes[k]+' V';tr.classList.add('fait')}else{cell.textContent='—';tr.classList.remove('fait')}
+  tr.classList.toggle('actif',S.connected===k);
+ });
+}
+/* ---------- messages et questions ---------- */
+function say(t,c){const m=$('msg');m.innerHTML=t;m.className=c||''}
+function ask(q,opts,good,okMsg,onOk,badMsgs){
+ const a=$('actions');a.innerHTML='';a.className='colonne';say(q);
+ opts.forEach((o,i)=>{
+  const b=document.createElement('button');b.className='btn q';b.textContent=o;
+  b.onclick=()=>{
+   if(i===good){sOk();say(okMsg,'good');a.innerHTML='';onOk()}
+   else{sBad();say(badMsgs[i>good?1:0]||badMsgs[0],'bad')}
+  };
+  a.appendChild(b);
+ });
+}
+function next(label,n){
+ const a=$('actions');a.innerHTML='';a.className='centre';
+ const b=document.createElement('button');b.className='btn go';b.textContent=label;
+ b.onclick=()=>{S.done[S.step-1]=true;sClick();setStep(n)};
+ a.appendChild(b);
+}
+/* ---------- étapes ---------- */
+function setStep(n){
+ S.step=n;
+ for(let i=1;i<=4;i++){const e=$('s'+i);e.className='st'+(i===n?' on':'')+(S.done[i-1]?' ok':'')}
+ const T=[
+  ['J’identifie ce que j’observe.','Regarde les deux circuits, puis choisis la bonne observation.'],
+  ['J’écris la loi d’additivité pour le circuit B.','Choisis la bonne relation entre les tensions.'],
+  ['Je compare la tension de chaque lampe à celle de A.','Branche le voltmètre : clique sur la lampe du circuit A, puis sur L1 et sur L2.'],
+  ['Je conclus.','Choisis la conclusion qui explique la différence d’éclat.']
+ ][n-1];
+ $('task').innerHTML=T[0]+'<small>'+T[1]+'</small>';
+ $('actions').innerHTML='';$('actions').className='colonne';
+ draw();
+ if(n===1)ask1();
+ if(n===2)ask2();
+ if(n===3)ask3();
+ if(n===4)ask4();
+}
+function ask1(){
+ ask('Qu’observe-t-on dans les deux circuits ?',
+  ['La lampe du circuit A brille fort ; les deux lampes du circuit B brillent faiblement.',
+   'Les trois lampes brillent de la même façon.',
+   'La lampe du circuit A brille faiblement ; les lampes du circuit B brillent fort.'],
+  0,
+  'Oui : une seule lampe branchée sur la pile brille fort, deux lampes en série brillent faiblement.',
+  ()=>next('Étape 2 ›',2),
+  ['Regarde les deux circuits : dans A il y a une seule lampe, dans B deux lampes en série.',
+   'Regarde bien : la lampe de A brille fort, les lampes de B brillent faiblement.']);
+}
+function ask2(){
+ ask('Quelle relation écris-tu pour le circuit B ?',
+  ['Ue = U1 + U2','Ue = U1 = U2','U1 = Ue + U2'],
+  0,
+  'Exact : dans un circuit en série, la tension de la pile est la somme des tensions aux bornes des deux lampes.',
+  ()=>next('Étape 3 ›',3),
+  ['Dans un circuit en série, la tension de la pile se partage : elle est la somme des tensions des lampes.',
+   'Attention : la tension de la pile est la plus grande, elle est la somme des deux tensions des lampes.']);
+}
+function ask3(){
+ if(!(S.mes['A-lampe']&&S.mes['B-L1']&&S.mes['B-L2'])){
+  say('Branche le voltmètre : clique sur la lampe du circuit A, puis sur la lampe L1 et sur la lampe L2.');
+  $('actions').innerHTML='';return;
+ }
+ S.q3=true;
+ ask('Que dire de la tension aux bornes de chaque lampe du circuit B ?',
+  ['Elle est plus petite que la tension aux bornes de la lampe du circuit A.',
+   'Elle est égale à la tension aux bornes de la lampe du circuit A.',
+   'Elle est plus grande que la tension aux bornes de la lampe du circuit A.'],
+  0,
+  'Oui : 2,25 V pour chaque lampe de B, contre 4,50 V pour la lampe de A.',
+  ()=>next('Étape 4 ›',4),
+  ['Regarde ton relevé : 2,25 V pour chaque lampe de B, 4,50 V pour la lampe de A.',
+   'Regarde ton relevé : 2,25 V pour chaque lampe de B, 4,50 V pour la lampe de A.']);
+}
+function ask4(){
+ ask('Quelle conclusion explique cette différence d’éclat ?',
+  ['Dans le circuit B, la tension de la pile se partage entre les deux lampes : chaque lampe reçoit 2,25 V au lieu de 4,50 V, c’est pourquoi elle brille faiblement.',
+   'Dans le circuit B, chaque lampe reçoit toute la tension de la pile, mais elle brille faiblement parce qu’il y a deux lampes.',
+   'L’éclat d’une lampe ne dépend pas de la tension à ses bornes.'],
+  0,
+  'C’est la bonne conclusion : la tension se partage entre les deux lampes, chacune en reçoit moins, elle brille moins.',
+  ()=>win(),
+  ['Non : dans un circuit en série, la tension de la pile se partage entre les deux lampes.',
+   'Non : c’est la tension aux bornes d’une lampe qui décide de son éclat. Regarde ton relevé.']);
+}
+function progress(){
+ if(S.step===3&&S.mes['A-lampe']&&S.mes['B-L1']&&S.mes['B-L2']&&!S.q3){
+  S.q3=true;sOn();ask3();
+ }
+}
+function win(){
+ S.done[3]=true;$('s4').className='st ok';sOk();
+ $('wint').innerHTML='Dans un circuit en série, la tension de la pile se partage entre les dipôles : U<sub>e</sub> = U<sub>1</sub> + U<sub>2</sub>. Chaque lampe reçoit une tension plus petite que si elle était seule : elle brille faiblement.';
+ $('win').style.display='flex';confetti();
+}
+/* confettis */
+function confetti(){const c=$('conf');c.width=innerWidth;c.height=innerHeight;const x=c.getContext('2d');
+ const P=Array.from({length:150},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,v:2+Math.random()*4,s:5+Math.random()*7,c:`hsl(${Math.random()*360},85%,60%)`,r:Math.random()*6}));
+ let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.x+=Math.sin(p.y/30);p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++t<220)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+init();
+</script></body></html>
