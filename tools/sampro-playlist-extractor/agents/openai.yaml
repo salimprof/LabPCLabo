@@ -1,0 +1,4 @@
+interface:
+  display_name: "SamPro Playlist Extractor"
+  short_description: "Extraire les liens YouTube vers NotebookLM"
+  default_prompt: "Utilise $sampro-playlist-extractor pour extraire tous les liens de cette playlist YouTube."
